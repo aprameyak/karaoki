@@ -49,6 +49,55 @@ describe("parseLrc", () => {
   it("clamps an absurd offset", () => {
     expect(parseLrc("[offset:999999]\n[00:01.00]x").offsetMs).toBe(30000);
   });
+
+  it("treats malformed timestamps as plain text", () => {
+    const result = parseLrc("[00:xx]Broken");
+    expect(result.synced).toBe(false);
+    expect(result.lines).toEqual([{ time: null, text: "[00:xx]Broken" }]);
+  });
+
+  it("treats unbracketed and short-digit time text as plain text", () => {
+    const unbracketed = parseLrc("00:12 hello");
+    expect(unbracketed.synced).toBe(false);
+    expect(unbracketed.lines).toEqual([{ time: null, text: "00:12 hello" }]);
+
+    const shortSeconds = parseLrc("[12:3]Short");
+    expect(shortSeconds.synced).toBe(false);
+    expect(shortSeconds.lines).toEqual([{ time: null, text: "[12:3]Short" }]);
+  });
+
+  it("keeps duplicate timestamps as separate lines", () => {
+    const result = parseLrc("[00:05.00]Again\n[00:05.00]Again");
+    expect(result.synced).toBe(true);
+    expect(result.lines).toEqual([
+      { time: 5, text: "Again" },
+      { time: 5, text: "Again" },
+    ]);
+  });
+
+  it("sorts out-of-order timestamps", () => {
+    const result = parseLrc("[00:30.00]Later\n[00:05.00]Earlier\n[00:15.00]Middle");
+    expect(result.lines.map((line) => [line.time, line.text])).toEqual([
+      [5, "Earlier"],
+      [15, "Middle"],
+      [30, "Later"],
+    ]);
+  });
+
+  it("keeps a timestamped line with no text", () => {
+    const result = parseLrc("[00:05.00]");
+    expect(result.synced).toBe(true);
+    expect(result.lines).toEqual([{ time: 5, text: "" }]);
+  });
+
+  it("drops untimed lines from synced files", () => {
+    const result = parseLrc("[00:01.00]Good\n[bogus]bad\n[00:02.00]More");
+    expect(result.synced).toBe(true);
+    expect(result.lines).toEqual([
+      { time: 1, text: "Good" },
+      { time: 2, text: "More" },
+    ]);
+  });
 });
 
 describe("formatTimestamp", () => {
