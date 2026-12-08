@@ -28,6 +28,8 @@ interface Take {
 }
 
 const POLL_MS = 2000;
+const SILENCE_FLOOR = 0.02;
+const SILENT_FRAMES_NEEDED = 45;
 
 export function StudioRecorder({ songId, title, instrumentalUrl, initialRecordings }: Props) {
   const backing = useRef<HTMLAudioElement>(null);
@@ -50,6 +52,9 @@ export function StudioRecorder({ songId, title, instrumentalUrl, initialRecordin
   const [phase, setPhase] = useState<Phase>("idle");
   const [error, setError] = useState<string | null>(null);
   const [level, setLevel] = useState(0);
+  const [silent, setSilent] = useState(false);
+  const silentFrames = useRef(0);
+  const silentRef = useRef(false);
   const [elapsed, setElapsed] = useState(0);
   const [take, setTake] = useState<Take | null>(null);
   const [name, setName] = useState("My take");
@@ -142,7 +147,24 @@ export function StudioRecorder({ songId, title, instrumentalUrl, initialRecordin
     if (!node) return;
     const samples = new Uint8Array(node.fftSize);
     node.getByteTimeDomainData(samples);
-    setLevel(rmsLevel(samples));
+    const current = rmsLevel(samples);
+    setLevel(current);
+    // Silence watchdog: sustained near-zero RMS while recording usually means
+    // a muted mic, wrong input device, or being too far away. Warn calmly
+    // after ~0.75s instead of leaving the user to discover it on playback.
+    if (current < SILENCE_FLOOR) {
+      silentFrames.current += 1;
+      if (!silentRef.current && silentFrames.current >= SILENT_FRAMES_NEEDED) {
+        silentRef.current = true;
+        setSilent(true);
+      }
+    } else {
+      silentFrames.current = 0;
+      if (silentRef.current) {
+        silentRef.current = false;
+        setSilent(false);
+      }
+    }
     setElapsed(performance.now() - startedAt.current);
     frame.current = requestAnimationFrame(meter);
   }
@@ -150,6 +172,9 @@ export function StudioRecorder({ songId, title, instrumentalUrl, initialRecordin
   async function startRecording() {
     if (phase === "preparing" || phase === "recording") return;
     setError(null);
+    silentFrames.current = 0;
+    silentRef.current = false;
+    setSilent(false);
     setPhase("preparing");
     try {
       const media = await navigator.mediaDevices.getUserMedia({
@@ -315,6 +340,12 @@ export function StudioRecorder({ songId, title, instrumentalUrl, initialRecordin
         <div aria-hidden={!recording} className="h-2 overflow-hidden rounded-full bg-surface-2">
           <div className="h-full rounded-full bg-gradient-to-r from-primary to-accent transition-[width] duration-75" style={{ width: `${Math.round(level * 100)}%` }} />
         </div>
+
+        {recording && silent ? (
+          <p role="status" className="text-sm text-muted">
+            We&apos;re not hearing your voice yet — check that your microphone isn&apos;t muted and you&apos;re close enough to it.
+          </p>
+        ) : null}
 
         <div className="flex flex-wrap gap-3">
           {!recording ? (
