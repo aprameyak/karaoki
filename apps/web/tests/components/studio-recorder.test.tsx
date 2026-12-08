@@ -24,13 +24,14 @@ class FakeRecorder {
 }
 
 class FakeAudioContext {
+  static analyserValue = 128;
   baseLatency = 0.02;
   outputLatency = 0.03;
   createMediaStreamSource() {
     return { connect: () => undefined };
   }
   createAnalyser() {
-    return { fftSize: 0, getByteTimeDomainData: (samples: Uint8Array) => samples.fill(128) };
+    return { fftSize: 1024, getByteTimeDomainData: (samples: Uint8Array) => samples.fill(FakeAudioContext.analyserValue) };
   }
   close() {
     return Promise.resolve();
@@ -163,6 +164,34 @@ describe("StudioRecorder", () => {
       fireEvent.click(screen.getByRole("button", { name: "Stop" }));
     });
     expect(screen.getByText("Sync: -50 ms")).toBeTruthy();
+  });
+
+  it("flags silence when the mic level stays at zero while recording", async () => {
+    const { stream } = microphone();
+    setupBrowser(() => Promise.resolve(stream));
+    render(<StudioRecorder {...props} />);
+    await start();
+    expect(screen.queryByText(/not hearing your voice/)).toBeNull();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2000);
+    });
+    expect(screen.getByText(/not hearing your voice/)).toBeTruthy();
+  });
+
+  it("clears the silence flag once the mic level returns", async () => {
+    const { stream } = microphone();
+    setupBrowser(() => Promise.resolve(stream));
+    render(<StudioRecorder {...props} />);
+    await start();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2000);
+    });
+    expect(screen.getByText(/not hearing your voice/)).toBeTruthy();
+    FakeAudioContext.analyserValue = 200;
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(500);
+    });
+    expect(screen.queryByText(/not hearing your voice/)).toBeNull();
   });
 
   it("tells browsers that cannot record what to do", () => {
