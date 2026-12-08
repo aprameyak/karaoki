@@ -111,6 +111,10 @@ export function KeyTempoPanel({ songId, hasVocals, initialExports }: Props) {
   }
 
   const unchanged = semitones === 0 && Math.abs(tempo - 1) < 0.005;
+  // Warnings for settings approaching the pipeline's safe envelope: large
+  // pitch shifts and far-from-original tempos can clip or add artifacts.
+  const pitchExtreme = Math.abs(semitones) >= 9;
+  const tempoExtreme = tempo <= 0.6 || tempo >= 1.75;
 
   return (
     <section aria-label="Key and tempo" className="space-y-5 rounded-2xl border border-line p-4">
@@ -183,6 +187,16 @@ export function KeyTempoPanel({ songId, hasVocals, initialExports }: Props) {
           Export full track
         </Button>
       </div>
+
+      {!busy && (pitchExtreme || tempoExtreme) ? (
+        <Alert tone="info">
+          {pitchExtreme && tempoExtreme
+            ? "This key and tempo combination is far from the original and can clip — preview it before exporting the full track."
+            : pitchExtreme
+              ? "Pitch shifts this large can sound artificial or clip — preview it before exporting the full track."
+              : "Tempos this far from the original can introduce artifacts — preview it before exporting the full track."}
+        </Alert>
+      ) : null}
 
       {active && (active.status === "queued" || active.status === "processing") ? (
         <p role="status" className="text-sm text-muted">

@@ -123,6 +123,22 @@ describe("KeyTempoPanel", () => {
     expect((screen.getByRole("button", { name: "Raise the key" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
+  it("warns when the pitch approaches the safe envelope", async () => {
+    render(<KeyTempoPanel songId="s1" hasVocals initialExports={[]} />);
+    expect(screen.queryByText(/can sound artificial or clip/)).toBeNull();
+    for (let i = 0; i < 9; i++) await click("Raise the key");
+    expect(screen.getByText(/can sound artificial or clip/)).toBeTruthy();
+  });
+
+  it("warns when the tempo approaches the safe envelope", async () => {
+    render(<KeyTempoPanel songId="s1" hasVocals initialExports={[]} />);
+    expect(screen.queryByText(/can introduce artifacts/)).toBeNull();
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText(/Tempo:/), { target: { value: "1.8" } });
+    });
+    expect(screen.getByText(/can introduce artifacts/)).toBeTruthy();
+  });
+
   it("asks before deleting an export", async () => {
     const existing = { ...created, id: "old", preview: false, semitones: 3, status: "completed", download_url: "https://files.test/o.mp3" };
     const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(async () => reply({ deleted: true }));
