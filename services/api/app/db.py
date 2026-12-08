@@ -87,6 +87,32 @@ def storage_used(user_id: str) -> int:
     return int(row["used"]) if row else 0
 
 
+def create_imported_song(
+    user_id: str,
+    title: str,
+    filename: str,
+    source_url: str,
+    source_license: str,
+    source_creator: str | None,
+) -> str:
+    try:
+        row = fetch_one(
+            """
+            insert into public.songs
+              (user_id, title, artist, original_filename, rights_confirmed_at,
+               source_url, source_license, source_creator)
+            values (%s::uuid, %s, %s, %s, now(), %s, %s, %s)
+            returning id::text as id
+            """,
+            (user_id, title, source_creator, filename, source_url, source_license, source_creator),
+        )
+    except psycopg.Error as exc:
+        if (exc.diag.message_primary or "") == "too_many_pending_uploads":
+            raise DomainError("too_many_pending_uploads") from exc
+        raise
+    return row["id"]
+
+
 def set_song_status(song_id: str, status: str) -> None:
     execute("update public.songs set status = %s where id = %s::uuid", (status, song_id))
 

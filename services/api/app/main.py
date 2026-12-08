@@ -9,7 +9,17 @@ from fastapi.responses import JSONResponse
 from app import db, logs
 from app.config import get_settings
 from app.errors import ApiError, api_error_handler
-from app.routes import account, admin, exports, health, jobs, recordings, reports, songs
+from app.routes import (
+    account,
+    admin,
+    discover,
+    exports,
+    health,
+    jobs,
+    recordings,
+    reports,
+    songs,
+)
 
 log = logging.getLogger("karaoki.api")
 
@@ -58,6 +68,7 @@ def create_app() -> FastAPI:
 
     app.include_router(health.router)
     app.include_router(songs.router)
+    app.include_router(discover.router)
     app.include_router(jobs.router)
     app.include_router(account.router)
     app.include_router(reports.router)
