@@ -295,3 +295,49 @@ def test_download_times_out(tmp_path):
             deadline=0.0,
         )
     assert exc.value.code == "download_timeout"
+
+
+def test_summary_reports_fit_and_reason():
+    item = load(item_json())
+    assert discovery.summarize(item, 1000, 600) == {
+        "fits": True,
+        "format": "mp3",
+        "sizeBytes": 400,
+        "durationSeconds": 60.5,
+    }
+    assert discovery.summarize(item, 10, 600) == {"fits": False, "reason": "no_suitable_file"}
+
+
+def test_verified_results_skip_items_that_fail_the_server_check():
+    def handler(request):
+        if request.url.path.endswith("/good"):
+            return httpx.Response(200, json=item_json())
+        if request.url.path.endswith("/nd"):
+            return httpx.Response(200, json=item_json(licenseurl=CC_BY_ND))
+        return httpx.Response(404)
+
+    def result(identifier):
+        return discovery.Result(
+            identifier, identifier, None, discovery.parse_license(CC_BY), "audio", "u"
+        )
+
+    verified = discovery.verify_results(
+        [result("good"), result("nd"), result("gone")], client_for(handler), 1000, 600
+    )
+    assert [r["identifier"] for r in verified] == ["good"]
+    assert verified[0]["fits"] is True and verified[0]["license"]["label"] == "CC BY"
+
+
+def test_verification_is_limited():
+    calls = []
+
+    def handler(request):
+        calls.append(request.url.path)
+        return httpx.Response(200, json=item_json())
+
+    results = [
+        discovery.Result(f"id{n}", "t", None, discovery.parse_license(CC_BY), "audio", "u")
+        for n in range(30)
+    ]
+    verified = discovery.verify_results(results, client_for(handler), 1000, 600, limit=5)
+    assert len(verified) == 5 and len(calls) == 5

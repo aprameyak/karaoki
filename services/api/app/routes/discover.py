@@ -39,6 +39,19 @@ def song_filename(title: str, extension: str) -> str:
     return f"{base}.{extension}"
 
 
+def added(song_id: str, item: discovery.Item, already: bool = False) -> dict:
+    return {
+        "song": {"id": song_id, "title": item.result.title},
+        "alreadyAdded": already,
+        "attribution": {
+            "creator": item.result.creator,
+            "license": item.result.license.label,
+            "licenseUrl": item.result.license.url,
+            "url": item.result.url,
+        },
+    }
+
+
 @router.get("/search")
 def search_songs(
     q: str = Query(min_length=1, max_length=120),
@@ -47,7 +60,14 @@ def search_songs(
     client: httpx.Client = Depends(get_client),
 ):
     rate_limit.hit(redis, f"discover:{user['id']}", 20)
-    return {"results": [result.to_dict() for result in discovery.search(q, client)]}
+    plan = db.get_plan(user["id"])
+    if plan is None:
+        raise ApiError(404, "not_found", "Account not found")
+    found = discovery.search(q, client)
+    verified = discovery.verify_results(
+        found, client, plan["max_file_bytes"], plan["max_duration_seconds"]
+    )
+    return {"results": verified}
 
 
 @router.post("/import")
@@ -66,6 +86,9 @@ def import_song(
     if plan is None:
         raise ApiError(404, "not_found", "Account not found")
     item = discovery.load_item(body.identifier, client)
+    existing = db.find_song_by_source(user_id, item.result.url)
+    if existing is not None:
+        return added(existing, item, already=True)
     candidate = discovery.choose_candidate(
         item.candidates, plan["max_file_bytes"], plan["max_duration_seconds"], body.filename
     )
@@ -126,12 +149,4 @@ def import_song(
     finally:
         shutil.rmtree(work, ignore_errors=True)
 
-    return {
-        "song": {"id": song_id, "title": item.result.title},
-        "attribution": {
-            "creator": item.result.creator,
-            "license": item.result.license.label,
-            "licenseUrl": item.result.license.url,
-            "url": item.result.url,
-        },
-    }
+    return added(song_id, item)

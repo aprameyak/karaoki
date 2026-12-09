@@ -51,11 +51,10 @@ def use_archive(app):
     return install
 
 
-def test_search_returns_only_open_licenses(client, login, make_user, use_archive):
-    user = make_user()
-    login(user)
+def test_search_returns_verified_open_licenses_only(client, login, make_user, use_archive):
+    login(make_user())
     use_archive(
-        b"",
+        b"x" * 400,
         search=[
             {"identifier": "a", "title": "A", "licenseurl": CC_BY},
             {
@@ -67,7 +66,44 @@ def test_search_returns_only_open_licenses(client, login, make_user, use_archive
     )
     res = client.get("/v1/discover/search", params={"q": "piano"})
     assert res.status_code == 200, res.text
-    assert [r["identifier"] for r in res.json()["results"]] == ["a"]
+    results = res.json()["results"]
+    assert [r["identifier"] for r in results] == ["a"]
+    assert results[0]["fits"] is True
+    assert results[0]["format"] == "mp3"
+    assert results[0]["sizeBytes"] == 400
+    assert results[0]["durationSeconds"] == 3
+
+
+def test_search_drops_results_whose_item_is_not_open(client, login, make_user, use_archive):
+    login(make_user())
+    use_archive(
+        b"x",
+        license_url="http://creativecommons.org/licenses/by-nd/3.0/",
+        search=[{"identifier": "a", "title": "A", "licenseurl": CC_BY}],
+    )
+    res = client.get("/v1/discover/search", params={"q": "piano"})
+    assert res.json()["results"] == []
+
+
+def test_search_marks_songs_that_do_not_fit_the_plan(client, login, make_user, use_archive, sql):
+    login(make_user())
+    sql("update public.plans set max_file_bytes = 100")
+    use_archive(b"x" * 400, search=[{"identifier": "a", "title": "A", "licenseurl": CC_BY}])
+    result = client.get("/v1/discover/search", params={"q": "piano"}).json()["results"][0]
+    assert result["fits"] is False
+    assert result["reason"] == "no_suitable_file"
+
+
+def test_adding_the_same_song_twice_returns_the_first_copy(
+    client, login, make_user, use_archive, audio_file, sql
+):
+    login(make_user())
+    use_archive(audio_file("mp3", 3))
+    first = client.post("/v1/discover/import", json={"identifier": "free-song"}).json()
+    second = client.post("/v1/discover/import", json={"identifier": "free-song"}).json()
+    assert first["alreadyAdded"] is False and second["alreadyAdded"] is True
+    assert second["song"]["id"] == first["song"]["id"]
+    assert sql("select count(*) as n from public.songs")[0]["n"] == 1
 
 
 def test_search_requires_a_login_and_a_query(client, login, make_user, use_archive):
