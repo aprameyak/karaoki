@@ -20,7 +20,7 @@ function reply(body: unknown, status = 200) {
 }
 
 function accept() {
-  fireEvent.click(screen.getByRole("checkbox"));
+  fireEvent.click(screen.getByRole("checkbox", { name: /I understand/ }));
 }
 
 async function search(term = "free") {
@@ -120,7 +120,8 @@ describe("DiscoverFlow", () => {
   it("adds a song and links to it", async () => {
     fetchMock
       .mockResolvedValueOnce(reply({ results: [result] }))
-      .mockResolvedValueOnce(reply({ song: { id: "song-uuid", title: "A Free Song" } }));
+      .mockResolvedValueOnce(reply({ song: { id: "song-uuid", title: "A Free Song" } }))
+      .mockResolvedValueOnce(reply({ job: { id: "job" } }));
     render(<DiscoverFlow />);
     await search();
     accept();
@@ -132,6 +133,71 @@ describe("DiscoverFlow", () => {
     expect(JSON.parse(init?.body)).toEqual({ identifier: "free-song", acknowledged: true });
     const link = screen.getByRole("link", { name: "Open song" }) as HTMLAnchorElement;
     expect(link.getAttribute("href")).toBe("/dashboard/songs/song-uuid");
+    expect(fetchMock.mock.calls[2]?.[0]).toBe("/api/songs/song-uuid/process");
+    expect(screen.getByText(/Making the karaoke version now/)).toBeTruthy();
+  });
+
+  it("can add a song without starting processing", async () => {
+    fetchMock
+      .mockResolvedValueOnce(reply({ results: [result] }))
+      .mockResolvedValueOnce(reply({ song: { id: "song-uuid", title: "A Free Song" } }));
+    render(<DiscoverFlow />);
+    await search();
+    accept();
+    fireEvent.click(screen.getByRole("checkbox", { name: /Start making the karaoke version/ }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Add A Free Song to your library" }));
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(screen.queryByText(/Making the karaoke version now/)).toBeNull();
+  });
+
+  it("keeps the song when processing cannot start", async () => {
+    fetchMock
+      .mockResolvedValueOnce(reply({ results: [result] }))
+      .mockResolvedValueOnce(reply({ song: { id: "song-uuid", title: "A Free Song" } }))
+      .mockResolvedValueOnce(reply({ error: { code: "quota_exceeded", message: "You have used all of your songs." } }, 402));
+    render(<DiscoverFlow />);
+    await search();
+    accept();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Add A Free Song to your library" }));
+    });
+    expect(screen.getByText(/was added to your library/)).toBeTruthy();
+    expect(screen.getByText(/could not be started:/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Open song" })).toBeTruthy();
+  });
+
+  it("asks the assistant and shows its reasons", async () => {
+    fetchMock.mockResolvedValueOnce(
+      reply({
+        results: [{ ...result, why: "Clear lead vocal", picked: true }],
+        queries: ["upbeat pop", "dance"],
+        assisted: true,
+      }),
+    );
+    render(<DiscoverFlow />);
+    fireEvent.change(screen.getByLabelText("Or describe what you want to sing"), { target: { value: "party song" } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Ask" }));
+    });
+    const [url, init] = fetchMock.mock.calls[0] ?? [];
+    expect(url).toBe("/api/discover/assist");
+    expect(JSON.parse(init?.body)).toEqual({ request: "party song" });
+    expect(screen.getByText("Clear lead vocal")).toBeTruthy();
+    expect(screen.getByText(/searched for: upbeat pop, dance/)).toBeTruthy();
+    expect(screen.getByText(/Nothing is added until you choose it/)).toBeTruthy();
+  });
+
+  it("says when the assistant is not set up", async () => {
+    fetchMock.mockResolvedValueOnce(reply({ results: [result], queries: ["party"], assisted: false }));
+    render(<DiscoverFlow />);
+    fireEvent.change(screen.getByLabelText("Or describe what you want to sing"), { target: { value: "party" } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Ask" }));
+    });
+    expect(screen.getByText(/not set up here/)).toBeTruthy();
+    expect(screen.getByText("A Free Song")).toBeTruthy();
   });
 
   it("shows why an import failed and lets the user try again", async () => {

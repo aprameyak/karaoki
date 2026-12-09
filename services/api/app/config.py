@@ -31,6 +31,8 @@ class Settings(BaseSettings):
     stuck_processing_minutes: int = 30
     stuck_queued_hours: int = 6
     internal_api_secret: str | None = None
+    anthropic_api_key: str | None = None
+    assist_model: str = "claude-haiku-5-5"
     resend_api_key: str | None = None
     email_from: str | None = None
     site_url: str = "http://localhost:3000"

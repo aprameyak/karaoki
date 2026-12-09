@@ -22,12 +22,16 @@ export interface DiscoverResult {
   format?: string;
   sizeBytes?: number | null;
   durationSeconds?: number | null;
+  why?: string | null;
+  picked?: boolean;
 }
 
 interface Imported {
   songId: string;
   title: string;
   already: boolean;
+  processing: "started" | "skipped" | "failed";
+  processError?: string;
 }
 
 const REASONS: Record<string, string> = {
@@ -51,6 +55,10 @@ export function DiscoverFlow() {
   const [adding, setAdding] = useState<string | null>(null);
   const [imported, setImported] = useState<Imported | null>(null);
   const [acknowledged, setAcknowledged] = useState(false);
+  const [autoProcess, setAutoProcess] = useState(true);
+  const [wish, setWish] = useState("");
+  const [asking, setAsking] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   async function search(event: React.FormEvent) {
@@ -60,6 +68,7 @@ export function DiscoverFlow() {
     inflight.current = true;
     setSearching(true);
     setError(null);
+    setNote(null);
     setImported(null);
     try {
       const out = await send(`/api/discover/search?q=${encodeURIComponent(term)}`);
@@ -72,6 +81,34 @@ export function DiscoverFlow() {
     } finally {
       inflight.current = false;
       setSearching(false);
+    }
+  }
+
+  async function ask(event: React.FormEvent) {
+    event.preventDefault();
+    const text = wish.trim();
+    if (text.length < 2 || inflight.current) return;
+    inflight.current = true;
+    setAsking(true);
+    setError(null);
+    setNote(null);
+    setImported(null);
+    try {
+      const out = await postJson("/api/discover/assist", { request: text });
+      if (!out.ok || !out.res) {
+        setError(out.message);
+        return;
+      }
+      const body = (await out.res.json()) as { results: DiscoverResult[]; queries: string[]; assisted: boolean };
+      setResults(body.results);
+      setNote(
+        body.assisted
+          ? `The assistant searched for: ${body.queries.join(", ")}. Nothing is added until you choose it.`
+          : "The assistant is not set up here, so this is a plain search.",
+      );
+    } finally {
+      inflight.current = false;
+      setAsking(false);
     }
   }
 
@@ -91,7 +128,22 @@ export function DiscoverFlow() {
         song: { id: string; title: string };
         alreadyAdded?: boolean;
       };
-      setImported({ songId: body.song.id, title: body.song.title, already: body.alreadyAdded === true });
+      const already = body.alreadyAdded === true;
+      const next: Imported = {
+        songId: body.song.id,
+        title: body.song.title,
+        already,
+        processing: "skipped",
+      };
+      if (autoProcess && !already) {
+        const started = await postJson(`/api/songs/${body.song.id}/process`);
+        if (started.ok) next.processing = "started";
+        else {
+          next.processing = "failed";
+          next.processError = started.message;
+        }
+      }
+      setImported(next);
     } finally {
       inflight.current = false;
       setAdding(null);
@@ -117,11 +169,32 @@ export function DiscoverFlow() {
         </div>
       </form>
 
+      <form onSubmit={ask} className="space-y-3">
+        <Label htmlFor="discover-wish">Or describe what you want to sing</Label>
+        <div className="flex gap-3">
+          <Input
+            id="discover-wish"
+            value={wish}
+            maxLength={300}
+            placeholder="An upbeat song I can sing at a party"
+            onChange={(event) => setWish(event.target.value)}
+          />
+          <Button type="submit" variant="outline" disabled={asking || wish.trim().length < 2}>
+            {asking ? "Thinking" : "Ask"}
+          </Button>
+        </div>
+      </form>
+
       {error ? <Alert>{error}</Alert> : null}
+      {note ? <Alert tone="info">{note}</Alert> : null}
 
       {imported ? (
         <Alert tone="success">
           <p>{imported.already ? `${imported.title} is already in your library.` : `${imported.title} was added to your library.`}</p>
+          {imported.processing === "started" ? <p>Making the karaoke version now. You can leave this page.</p> : null}
+          {imported.processing === "failed" ? (
+            <p>The karaoke version could not be started: {imported.processError} You can start it from the song page.</p>
+          ) : null}
           <Link href={`/dashboard/songs/${imported.songId}`} className={buttonVariants({ className: "mt-3" })}>
             Open song
           </Link>
@@ -130,6 +203,18 @@ export function DiscoverFlow() {
 
       {results && results.length === 0 ? (
         <p className="text-muted">Nothing found. Try the artist&apos;s name or fewer words.</p>
+      ) : null}
+
+      {results && results.length > 0 ? (
+        <label className="flex items-start gap-3 rounded-xl border border-line p-4 text-sm">
+          <input
+            type="checkbox"
+            checked={autoProcess}
+            onChange={(event) => setAutoProcess(event.target.checked)}
+            className="mt-1 h-4 w-4"
+          />
+          <span>Start making the karaoke version as soon as a song is added. This uses one of your monthly songs.</span>
+        </label>
       ) : null}
 
       {results && results.length > 0 ? (
@@ -171,6 +256,7 @@ export function DiscoverFlow() {
                   </a>
                 </p>
                 <p className="text-sm text-muted">{details(result)}</p>
+                {result.why ? <p className="text-sm">{result.why}</p> : null}
                 <p className="text-xs text-muted">{licenseNotice(result.license.label)}</p>
               </div>
               <Button

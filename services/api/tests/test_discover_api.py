@@ -266,3 +266,21 @@ def test_import_requires_the_license_acknowledgement(
         assert res.status_code == 422
         assert res.json()["error"]["code"] == "acknowledgement_required"
     assert sql("select count(*) as n from public.songs")[0]["n"] == 0
+
+
+def test_assist_works_without_a_model_key(client, login, make_user, use_archive):
+    login(make_user())
+    use_archive(b"x" * 400, search=[{"identifier": "a", "title": "A", "licenseurl": CC_BY}])
+    res = client.post("/v1/discover/assist", json={"request": "something upbeat"})
+    assert res.status_code == 200, res.text
+    body = res.json()
+    assert body["assisted"] is False
+    assert body["queries"] == ["something upbeat"]
+    assert [r["identifier"] for r in body["results"]] == ["a"]
+
+
+def test_assist_needs_a_login_and_a_request(client, login, make_user, use_archive):
+    use_archive(b"")
+    assert client.post("/v1/discover/assist", json={"request": "piano"}).status_code == 401
+    login(make_user())
+    assert client.post("/v1/discover/assist", json={"request": "a"}).status_code == 422
