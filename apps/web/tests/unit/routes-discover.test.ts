@@ -81,31 +81,38 @@ describe("discover import route", () => {
   it("requires a session", async () => {
     state.user = null;
     const spy = mockApi();
-    expect((await importRequest({ identifier: "song-1" })).status).toBe(401);
+    expect((await importRequest({ identifier: "song-1", acknowledged: true })).status).toBe(401);
     expect(spy).not.toHaveBeenCalled();
   });
 
   it("validates the identifier before calling the API", async () => {
     const spy = mockApi();
     for (const identifier of ["", "../etc", "a/b", "-x", "x".repeat(101), 5]) {
-      expect((await importRequest({ identifier })).status).toBe(400);
+      expect((await importRequest({ identifier, acknowledged: true })).status).toBe(400);
     }
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  it("requires the license acknowledgement", async () => {
+    const spy = mockApi();
+    expect((await importRequest({ identifier: "song-1" })).status).toBe(400);
+    expect((await importRequest({ identifier: "song-1", acknowledged: false })).status).toBe(400);
     expect(spy).not.toHaveBeenCalled();
   });
 
   it("forwards only the allowed fields", async () => {
     const spy = mockApi(200, { song: { id: "s", title: "T" } });
-    const res = await importRequest({ identifier: "song-1", filename: "a.mp3", url: "https://evil.test" });
+    const res = await importRequest({ identifier: "song-1", filename: "a.mp3", url: "https://evil.test", acknowledged: true });
     expect(res.status).toBe(200);
     const [url, init] = spy.mock.calls[0] ?? [];
     expect(String(url)).toMatch(/\/v1\/discover\/import$/);
-    expect(JSON.parse(String(init?.body))).toEqual({ identifier: "song-1", filename: "a.mp3" });
+    expect(JSON.parse(String(init?.body))).toEqual({ identifier: "song-1", filename: "a.mp3", acknowledged: true });
   });
 
   it("limits how fast songs can be added", async () => {
     mockApi(200, { song: { id: "s", title: "T" } });
     let last = 200;
-    for (let i = 0; i < 11; i += 1) last = (await importRequest({ identifier: "song-1" })).status;
+    for (let i = 0; i < 11; i += 1) last = (await importRequest({ identifier: "song-1", acknowledged: true })).status;
     expect(last).toBe(429);
   });
 });

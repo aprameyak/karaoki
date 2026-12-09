@@ -13,6 +13,16 @@ export default function DiscoverPage() {
           each song so you can credit them.
         </p>
       </header>
+      <p className="rounded-xl border border-line p-4 text-sm text-muted">
+        Karaoki does not host or own these songs and does not verify who uploaded them or whether the license on
+        the Internet Archive is correct. Licenses can change or be wrong. Always check the source page, follow the
+        license terms, and keep the songs in your private library unless the license allows sharing. This is not
+        legal advice. If you are the rights holder of a song listed here, use the{" "}
+        <a href="/copyright" className="underline">
+          takedown form
+        </a>
+        .
+      </p>
       <DiscoverFlow />
     </div>
   );

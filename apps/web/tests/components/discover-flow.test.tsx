@@ -19,6 +19,10 @@ function reply(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status });
 }
 
+function accept() {
+  fireEvent.click(screen.getByRole("checkbox"));
+}
+
 async function search(term = "free") {
   fireEvent.change(screen.getByLabelText("Search free songs"), { target: { value: term } });
   await act(async () => {
@@ -79,10 +83,22 @@ describe("DiscoverFlow", () => {
       .mockResolvedValueOnce(reply({ song: { id: "song-uuid", title: "A Free Song" }, alreadyAdded: true }));
     render(<DiscoverFlow />);
     await search();
+    accept();
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Add A Free Song to your library" }));
     });
     expect(screen.getByText(/already in your library/)).toBeTruthy();
+  });
+
+  it("keeps Add disabled until the license is acknowledged", async () => {
+    fetchMock.mockResolvedValueOnce(reply({ results: [result] }));
+    render(<DiscoverFlow />);
+    await search();
+    const add = screen.getByRole("button", { name: "Add A Free Song to your library" }) as HTMLButtonElement;
+    expect(add.disabled).toBe(true);
+    accept();
+    expect(add.disabled).toBe(false);
+    expect(screen.getByText(/Credit the creator/)).toBeTruthy();
   });
 
   it("says when nothing was found", async () => {
@@ -107,12 +123,13 @@ describe("DiscoverFlow", () => {
       .mockResolvedValueOnce(reply({ song: { id: "song-uuid", title: "A Free Song" } }));
     render(<DiscoverFlow />);
     await search();
+    accept();
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Add A Free Song to your library" }));
     });
     const [url, init] = fetchMock.mock.calls[1] ?? [];
     expect(url).toBe("/api/discover/import");
-    expect(JSON.parse(init?.body)).toEqual({ identifier: "free-song" });
+    expect(JSON.parse(init?.body)).toEqual({ identifier: "free-song", acknowledged: true });
     const link = screen.getByRole("link", { name: "Open song" }) as HTMLAnchorElement;
     expect(link.getAttribute("href")).toBe("/dashboard/songs/song-uuid");
   });
@@ -125,6 +142,7 @@ describe("DiscoverFlow", () => {
       );
     render(<DiscoverFlow />);
     await search();
+    accept();
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Add A Free Song to your library" }));
     });

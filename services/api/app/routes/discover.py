@@ -27,6 +27,7 @@ FILENAME_STRIP = re.compile(r"[\x00-\x1f\x7f/\\]")
 class ImportBody(BaseModel):
     identifier: str = Field(min_length=1, max_length=100)
     filename: str | None = Field(default=None, max_length=300)
+    acknowledged: bool = False
 
 
 def get_client() -> Iterator[httpx.Client]:
@@ -78,6 +79,12 @@ def import_song(
     redis: Redis = Depends(get_redis),
     client: httpx.Client = Depends(get_client),
 ):
+    if not body.acknowledged:
+        raise ApiError(
+            422,
+            "acknowledgement_required",
+            "Confirm that you will follow the song's license before adding it",
+        )
     settings = get_settings()
     user_id = user["id"]
     rate_limit.hit(redis, f"discover-import:{user_id}", 5)

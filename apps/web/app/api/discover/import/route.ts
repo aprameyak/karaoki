@@ -6,6 +6,7 @@ import { proxy, readJson, requireSession } from "@/lib/route-auth";
 const bodySchema = z.object({
   identifier: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/, "That item is not valid"),
   filename: z.string().min(1).max(300).optional(),
+  acknowledged: z.literal(true, { error: "Confirm that you will follow the song's license" }),
 });
 
 export async function POST(request: Request) {

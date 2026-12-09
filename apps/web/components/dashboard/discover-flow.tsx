@@ -7,6 +7,7 @@ import { Alert } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
 import { postJson, send } from "@/lib/http";
+import { licenseNotice } from "@/lib/licenses";
 import { formatBytes, formatDuration } from "@/lib/utils";
 
 export interface DiscoverResult {
@@ -49,6 +50,7 @@ export function DiscoverFlow() {
   const [searching, setSearching] = useState(false);
   const [adding, setAdding] = useState<string | null>(null);
   const [imported, setImported] = useState<Imported | null>(null);
+  const [acknowledged, setAcknowledged] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function search(event: React.FormEvent) {
@@ -80,7 +82,7 @@ export function DiscoverFlow() {
     setError(null);
     setImported(null);
     try {
-      const out = await postJson("/api/discover/import", { identifier: result.identifier });
+      const out = await postJson("/api/discover/import", { identifier: result.identifier, acknowledged });
       if (!out.ok || !out.res) {
         setError(out.message);
         return;
@@ -131,6 +133,22 @@ export function DiscoverFlow() {
       ) : null}
 
       {results && results.length > 0 ? (
+        <label className="flex items-start gap-3 rounded-xl border border-line p-4 text-sm">
+          <input
+            type="checkbox"
+            checked={acknowledged}
+            onChange={(event) => setAcknowledged(event.target.checked)}
+            className="mt-1 h-4 w-4"
+          />
+          <span>
+            I understand that each song stays under its own license, that the license comes from the person who
+            uploaded it and has not been checked by Karaoki, and that I am responsible for following it, including
+            crediting the creator and not sharing or selling songs where the license does not allow it.
+          </span>
+        </label>
+      ) : null}
+
+      {results && results.length > 0 ? (
         <ul className="divide-y divide-line rounded-2xl border border-line">
           {results.map((result) => (
             <li key={result.identifier} className="flex flex-wrap items-center justify-between gap-4 p-4">
@@ -153,11 +171,12 @@ export function DiscoverFlow() {
                   </a>
                 </p>
                 <p className="text-sm text-muted">{details(result)}</p>
+                <p className="text-xs text-muted">{licenseNotice(result.license.label)}</p>
               </div>
               <Button
                 type="button"
                 variant="outline"
-                disabled={adding !== null || !result.fits}
+                disabled={adding !== null || !result.fits || !acknowledged}
                 aria-label={`Add ${result.title} to your library`}
                 onClick={() => add(result)}
               >

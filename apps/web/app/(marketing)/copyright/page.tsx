@@ -23,6 +23,12 @@ export default function CopyrightPage() {
           Removing vocals does not remove copyright. The instrumental you create is still a derivative of the original
           work and carries the same restrictions.
         </p>
+        <h2>Songs found through search</h2>
+        <p>
+          Songs added from the Internet Archive keep the creator, license and source they came with, shown on the song
+          page. We rely on the uploader&apos;s license information and do not verify it. If you hold the rights to a
+          song that was added and did not license it openly, tell us below and we will remove it.
+        </p>
         <h2>Reporting infringement</h2>
         <p>
           If you believe content on Karaoki infringes your copyright, describe the work and where it appears using the form
