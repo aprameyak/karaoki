@@ -7,6 +7,7 @@ import { Alert } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
 import { postJson, send } from "@/lib/http";
+import { formatBytes, formatDuration } from "@/lib/utils";
 
 export interface DiscoverResult {
   identifier: string;
@@ -15,11 +16,30 @@ export interface DiscoverResult {
   license: { code: string; label: string; url: string };
   media: string;
   url: string;
+  fits: boolean;
+  reason?: string;
+  format?: string;
+  sizeBytes?: number | null;
+  durationSeconds?: number | null;
 }
 
 interface Imported {
   songId: string;
   title: string;
+  already: boolean;
+}
+
+const REASONS: Record<string, string> = {
+  no_suitable_file: "Too large or too long for your plan",
+};
+
+function details(result: DiscoverResult): string {
+  if (!result.fits) return REASONS[result.reason ?? ""] ?? "Not available for your plan";
+  const parts: string[] = [];
+  if (result.durationSeconds) parts.push(formatDuration(result.durationSeconds));
+  if (result.sizeBytes) parts.push(formatBytes(result.sizeBytes));
+  if (result.format) parts.push(result.format.toUpperCase());
+  return parts.join(" · ");
 }
 
 export function DiscoverFlow() {
@@ -65,8 +85,11 @@ export function DiscoverFlow() {
         setError(out.message);
         return;
       }
-      const body = (await out.res.json()) as { song: { id: string; title: string } };
-      setImported({ songId: body.song.id, title: body.song.title });
+      const body = (await out.res.json()) as {
+        song: { id: string; title: string };
+        alreadyAdded?: boolean;
+      };
+      setImported({ songId: body.song.id, title: body.song.title, already: body.alreadyAdded === true });
     } finally {
       inflight.current = false;
       setAdding(null);
@@ -96,7 +119,7 @@ export function DiscoverFlow() {
 
       {imported ? (
         <Alert tone="success">
-          <p>{imported.title} was added to your library.</p>
+          <p>{imported.already ? `${imported.title} is already in your library.` : `${imported.title} was added to your library.`}</p>
           <Link href={`/dashboard/songs/${imported.songId}`} className={buttonVariants({ className: "mt-3" })}>
             Open song
           </Link>
@@ -129,11 +152,12 @@ export function DiscoverFlow() {
                     Source <ExternalLink className="h-3 w-3" aria-hidden="true" />
                   </a>
                 </p>
+                <p className="text-sm text-muted">{details(result)}</p>
               </div>
               <Button
                 type="button"
                 variant="outline"
-                disabled={adding !== null}
+                disabled={adding !== null || !result.fits}
                 aria-label={`Add ${result.title} to your library`}
                 onClick={() => add(result)}
               >

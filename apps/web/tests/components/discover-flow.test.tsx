@@ -9,6 +9,10 @@ const result = {
   license: { code: "by", label: "CC BY", url: "https://creativecommons.org/licenses/by/4.0/" },
   media: "audio",
   url: "https://archive.org/details/free-song",
+  fits: true,
+  format: "mp3",
+  sizeBytes: 4 * 1024 * 1024,
+  durationSeconds: 185,
 };
 
 function reply(body: unknown, status = 200) {
@@ -51,6 +55,34 @@ describe("DiscoverFlow", () => {
     const license = screen.getByRole("link", { name: "CC BY" }) as HTMLAnchorElement;
     expect(license.href).toBe("https://creativecommons.org/licenses/by/4.0/");
     expect(license.rel).toContain("noopener");
+  });
+
+  it("shows length and size, and blocks songs that do not fit the plan", async () => {
+    fetchMock.mockResolvedValueOnce(
+      reply({
+        results: [
+          result,
+          { ...result, identifier: "big", title: "Too Big", fits: false, reason: "no_suitable_file" },
+        ],
+      }),
+    );
+    render(<DiscoverFlow />);
+    await search();
+    expect(screen.getByText(/3:05/)).toBeTruthy();
+    expect(screen.getByText(/Too large or too long/)).toBeTruthy();
+    expect((screen.getByRole("button", { name: "Add Too Big to your library" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("says when a song was already in the library", async () => {
+    fetchMock
+      .mockResolvedValueOnce(reply({ results: [result] }))
+      .mockResolvedValueOnce(reply({ song: { id: "song-uuid", title: "A Free Song" }, alreadyAdded: true }));
+    render(<DiscoverFlow />);
+    await search();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Add A Free Song to your library" }));
+    });
+    expect(screen.getByText(/already in your library/)).toBeTruthy();
   });
 
   it("says when nothing was found", async () => {

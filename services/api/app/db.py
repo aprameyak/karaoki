@@ -113,6 +113,14 @@ def create_imported_song(
     return row["id"]
 
 
+def find_song_by_source(user_id: str, source_url: str) -> str | None:
+    row = fetch_one(
+        "select id::text as id from public.songs where user_id = %s::uuid and source_url = %s",
+        (user_id, source_url),
+    )
+    return row["id"] if row else None
+
+
 def set_song_status(song_id: str, status: str) -> None:
     execute("update public.songs set status = %s where id = %s::uuid", (status, song_id))
 

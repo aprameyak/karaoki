@@ -1,6 +1,7 @@
 import re
 import subprocess
 import time
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import quote, urlsplit
@@ -17,6 +18,8 @@ AUDIO_EXTENSIONS = ("mp3", "m4a", "flac", "wav")
 VIDEO_EXTENSIONS = ("mp4",)
 EXTENSION_PREFERENCE = (*AUDIO_EXTENSIONS, *VIDEO_EXTENSIONS)
 MAX_RESULTS = 20
+VERIFY_LIMIT = 12
+VERIFY_WORKERS = 6
 SEARCH_ROWS = 60
 MAX_REDIRECTS = 4
 DOWNLOAD_DEADLINE_SECONDS = 300
@@ -253,6 +256,39 @@ def choose_candidate(
             413, "no_suitable_file", "No file in this item fits within your plan's limits"
         )
     return sorted(fits, key=lambda c: (EXTENSION_PREFERENCE.index(c.extension), c.size))[0]
+
+
+def summarize(item: Item, max_bytes: int, max_seconds: int) -> dict:
+    try:
+        candidate = choose_candidate(item.candidates, max_bytes, max_seconds)
+    except ApiError as exc:
+        return {"fits": False, "reason": exc.code}
+    return {
+        "fits": True,
+        "format": candidate.extension,
+        "sizeBytes": candidate.size,
+        "durationSeconds": candidate.length,
+    }
+
+
+def verify_results(
+    results: list[Result],
+    client: httpx.Client,
+    max_bytes: int,
+    max_seconds: int,
+    limit: int = VERIFY_LIMIT,
+) -> list[dict]:
+    def check(result: Result) -> dict | None:
+        try:
+            item = load_item(result.identifier, client)
+        except ApiError:
+            return None
+        return {**item.result.to_dict(), **summarize(item, max_bytes, max_seconds)}
+
+    chosen = results[:limit]
+    with ThreadPoolExecutor(max_workers=VERIFY_WORKERS) as pool:
+        checked = list(pool.map(check, chosen))
+    return [entry for entry in checked if entry is not None]
 
 
 def download_url(identifier: str, name: str) -> str:
