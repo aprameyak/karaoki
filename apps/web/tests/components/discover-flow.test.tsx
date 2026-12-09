@@ -1,0 +1,104 @@
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { DiscoverFlow } from "@/components/dashboard/discover-flow";
+
+const result = {
+  identifier: "free-song",
+  title: "A Free Song",
+  creator: "Ann Artist",
+  license: { code: "by", label: "CC BY", url: "https://creativecommons.org/licenses/by/4.0/" },
+  media: "audio",
+  url: "https://archive.org/details/free-song",
+};
+
+function reply(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), { status });
+}
+
+async function search(term = "free") {
+  fireEvent.change(screen.getByLabelText("Search free songs"), { target: { value: term } });
+  await act(async () => {
+    fireEvent.click(screen.getByRole("button", { name: /^Search$/ }));
+  });
+}
+
+let fetchMock: ReturnType<typeof vi.fn>;
+
+beforeEach(() => {
+  fetchMock = vi.fn();
+  vi.stubGlobal("fetch", fetchMock);
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe("DiscoverFlow", () => {
+  it("does not search for fewer than two characters", () => {
+    render(<DiscoverFlow />);
+    fireEvent.change(screen.getByLabelText("Search free songs"), { target: { value: "a" } });
+    expect((screen.getByRole("button", { name: /^Search$/ }) as HTMLButtonElement).disabled).toBe(true);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("lists results with the artist, license and source", async () => {
+    fetchMock.mockResolvedValueOnce(reply({ results: [result] }));
+    render(<DiscoverFlow />);
+    await search("free song");
+    expect(String(fetchMock.mock.calls[0]?.[0])).toBe("/api/discover/search?q=free%20song");
+    expect(screen.getByText("A Free Song")).toBeTruthy();
+    expect(screen.getByText(/Ann Artist/)).toBeTruthy();
+    const license = screen.getByRole("link", { name: "CC BY" }) as HTMLAnchorElement;
+    expect(license.href).toBe("https://creativecommons.org/licenses/by/4.0/");
+    expect(license.rel).toContain("noopener");
+  });
+
+  it("says when nothing was found", async () => {
+    fetchMock.mockResolvedValueOnce(reply({ results: [] }));
+    render(<DiscoverFlow />);
+    await search();
+    expect(screen.getByText(/Nothing found/)).toBeTruthy();
+  });
+
+  it("shows search errors", async () => {
+    fetchMock.mockResolvedValueOnce(
+      reply({ error: { code: "discovery_unavailable", message: "Song search is not available right now" } }, 502),
+    );
+    render(<DiscoverFlow />);
+    await search();
+    expect(screen.getByRole("alert").textContent).toContain("not available right now");
+  });
+
+  it("adds a song and links to it", async () => {
+    fetchMock
+      .mockResolvedValueOnce(reply({ results: [result] }))
+      .mockResolvedValueOnce(reply({ song: { id: "song-uuid", title: "A Free Song" } }));
+    render(<DiscoverFlow />);
+    await search();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Add A Free Song to your library" }));
+    });
+    const [url, init] = fetchMock.mock.calls[1] ?? [];
+    expect(url).toBe("/api/discover/import");
+    expect(JSON.parse(init?.body)).toEqual({ identifier: "free-song" });
+    const link = screen.getByRole("link", { name: "Open song" }) as HTMLAnchorElement;
+    expect(link.getAttribute("href")).toBe("/dashboard/songs/song-uuid");
+  });
+
+  it("shows why an import failed and lets the user try again", async () => {
+    fetchMock
+      .mockResolvedValueOnce(reply({ results: [result] }))
+      .mockResolvedValueOnce(
+        reply({ error: { code: "license_not_allowed", message: "Only open licenses can be added" } }, 403),
+      );
+    render(<DiscoverFlow />);
+    await search();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Add A Free Song to your library" }));
+    });
+    expect(screen.getByRole("alert").textContent).toContain("Only open licenses");
+    expect((screen.getByRole("button", { name: "Add A Free Song to your library" }) as HTMLButtonElement).disabled).toBe(
+      false,
+    );
+  });
+});

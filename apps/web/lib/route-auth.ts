@@ -41,8 +41,9 @@ export async function proxy(
   method: "GET" | "POST" | "DELETE",
   token: string,
   body?: unknown,
+  timeoutMs?: number,
 ): Promise<Response> {
-  const res = await callApi(path, { method, token, body });
+  const res = await callApi(path, { method, token, body, timeoutMs });
   if (!res.ok) throw await readError(res);
   return new Response(await res.text(), {
     status: res.status,

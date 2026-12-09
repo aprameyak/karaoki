@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Library, LayoutDashboard, Settings, Shield, UploadCloud } from "lucide-react";
+import { Library, LayoutDashboard, Search, Settings, Shield, UploadCloud } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const ITEMS = [
   { href: "/dashboard", label: "Overview", icon: LayoutDashboard, exact: true },
   { href: "/dashboard/upload", label: "Upload", icon: UploadCloud, exact: false },
+  { href: "/dashboard/discover", label: "Find songs", icon: Search, exact: false },
   { href: "/dashboard/library", label: "Library", icon: Library, exact: false },
   { href: "/dashboard/settings", label: "Settings", icon: Settings, exact: false },
 ];

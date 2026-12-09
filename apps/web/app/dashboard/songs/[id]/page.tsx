@@ -23,13 +23,25 @@ export default async function SongPage({ params }: { params: Promise<{ id: strin
   const supabase = await createClient();
   const { data: song } = await supabase
     .from("songs")
-    .select("id, title, artist, status, duration_seconds, peaks, is_favorite, created_at")
+    .select(
+      "id, title, artist, status, duration_seconds, peaks, is_favorite, created_at, source_url, source_license, source_creator",
+    )
     .eq("id", id)
     .maybeSingle();
   if (!song) notFound();
   const item = song as Pick<
     Song,
-    "id" | "title" | "artist" | "status" | "duration_seconds" | "peaks" | "is_favorite" | "created_at"
+    | "id"
+    | "title"
+    | "artist"
+    | "status"
+    | "duration_seconds"
+    | "peaks"
+    | "is_favorite"
+    | "created_at"
+    | "source_url"
+    | "source_license"
+    | "source_creator"
   >;
 
   const { data: jobData } = await supabase
@@ -66,6 +78,15 @@ export default async function SongPage({ params }: { params: Promise<{ id: strin
             {item.duration_seconds ? <span>{formatDuration(item.duration_seconds)}</span> : null}
             <span>Added {timeAgo(item.created_at)}</span>
           </p>
+          {item.source_url ? (
+            <p className="mt-2 text-sm text-muted">
+              {item.source_creator ? `${item.source_creator} · ` : ""}
+              {item.source_license} ·{" "}
+              <a href={item.source_url} target="_blank" rel="noopener noreferrer" className="underline">
+                Source
+              </a>
+            </p>
+          ) : null}
         </div>
         <SongActions id={item.id} title={item.title} isFavorite={item.is_favorite} canDelete={item.status !== "processing"} redirectTo="/dashboard/library" />
       </header>
