@@ -11,6 +11,7 @@ import { Card } from "@/components/ui/card";
 import { StartProcessing } from "@/components/dashboard/start-processing";
 import { KeyTempoPanel } from "@/components/player/key-tempo-panel";
 import { buttonVariants } from "@/components/ui/button";
+import { licenseNotice } from "@/lib/licenses";
 import { getSongMedia, listExports } from "@/lib/media";
 import { createClient } from "@/lib/supabase/server";
 import { formatDuration, timeAgo } from "@/lib/utils";
@@ -85,6 +86,14 @@ export default async function SongPage({ params }: { params: Promise<{ id: strin
               <a href={item.source_url} target="_blank" rel="noopener noreferrer" className="underline">
                 Source
               </a>
+            </p>
+          ) : null}
+          {item.source_url ? (
+            <p className="mt-1 text-xs text-muted">
+              {licenseNotice(item.source_license)}{" "}
+              <Link href="/copyright" className="underline">
+                Report a problem with this song
+              </Link>
             </p>
           ) : null}
         </div>

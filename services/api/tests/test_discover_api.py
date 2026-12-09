@@ -99,8 +99,12 @@ def test_adding_the_same_song_twice_returns_the_first_copy(
 ):
     login(make_user())
     use_archive(audio_file("mp3", 3))
-    first = client.post("/v1/discover/import", json={"identifier": "free-song"}).json()
-    second = client.post("/v1/discover/import", json={"identifier": "free-song"}).json()
+    first = client.post(
+        "/v1/discover/import", json={"identifier": "free-song", "acknowledged": True}
+    ).json()
+    second = client.post(
+        "/v1/discover/import", json={"identifier": "free-song", "acknowledged": True}
+    ).json()
     assert first["alreadyAdded"] is False and second["alreadyAdded"] is True
     assert second["song"]["id"] == first["song"]["id"]
     assert sql("select count(*) as n from public.songs")[0]["n"] == 1
@@ -120,7 +124,7 @@ def test_import_adds_a_song_with_attribution(
     user = make_user()
     login(user)
     use_archive(audio_file("mp3", 3))
-    res = client.post("/v1/discover/import", json={"identifier": "free-song"})
+    res = client.post("/v1/discover/import", json={"identifier": "free-song", "acknowledged": True})
     assert res.status_code == 200, res.text
     body = res.json()
     song = body["song"]["id"]
@@ -146,7 +150,9 @@ def test_imported_song_can_be_processed(client, login, make_user, use_archive, a
     user = make_user()
     login(user)
     use_archive(audio_file("mp3", 3))
-    song = client.post("/v1/discover/import", json={"identifier": "free-song"}).json()["song"]["id"]
+    song = client.post(
+        "/v1/discover/import", json={"identifier": "free-song", "acknowledged": True}
+    ).json()["song"]["id"]
     res = client.post(f"/v1/songs/{song}/process")
     assert res.status_code == 200, res.text
     assert res.json()["job"]["status"] == "queued"
@@ -160,7 +166,7 @@ def test_import_extracts_audio_from_mp4(client, login, make_user, use_archive, a
         data,
         files=[{"name": "clip.mp4", "format": "MPEG4", "size": str(len(data)), "length": "3"}],
     )
-    res = client.post("/v1/discover/import", json={"identifier": "free-clip"})
+    res = client.post("/v1/discover/import", json={"identifier": "free-clip", "acknowledged": True})
     assert res.status_code == 200, res.text
     song = res.json()["song"]["id"]
     row = sql("select original_filename from public.songs where id = %s", (song,))[0]
@@ -181,7 +187,7 @@ def test_import_refuses_songs_without_an_open_license(
     user = make_user()
     login(user)
     use_archive(audio_file("mp3", 3), license_url=license_url)
-    res = client.post("/v1/discover/import", json={"identifier": "free-song"})
+    res = client.post("/v1/discover/import", json={"identifier": "free-song", "acknowledged": True})
     assert res.status_code == 403
     assert res.json()["error"]["code"] == "license_not_allowed"
     assert sql("select count(*) as n from public.songs")[0]["n"] == 0
@@ -192,9 +198,12 @@ def test_import_rejects_unknown_files_and_invalid_identifiers(
 ):
     login(make_user())
     use_archive(audio_file("mp3", 3))
-    res = client.post("/v1/discover/import", json={"identifier": "free-song", "filename": "x.mp3"})
+    res = client.post(
+        "/v1/discover/import",
+        json={"identifier": "free-song", "filename": "x.mp3", "acknowledged": True},
+    )
     assert res.status_code == 404
-    res = client.post("/v1/discover/import", json={"identifier": "../etc"})
+    res = client.post("/v1/discover/import", json={"identifier": "../etc", "acknowledged": True})
     assert res.status_code == 422
 
 
@@ -202,7 +211,7 @@ def test_failed_import_leaves_nothing_behind(client, login, make_user, use_archi
     user = make_user()
     login(user)
     use_archive(b"this is not audio")
-    res = client.post("/v1/discover/import", json={"identifier": "free-song"})
+    res = client.post("/v1/discover/import", json={"identifier": "free-song", "acknowledged": True})
     assert res.status_code == 422
     assert sql("select count(*) as n from public.songs")[0]["n"] == 0
     assert storage.removed == [] or all(bucket == "originals" for bucket, _ in storage.removed)
@@ -215,14 +224,19 @@ def test_import_respects_the_file_size_limit(
     login(user)
     sql("update public.plans set max_file_bytes = 1000")
     use_archive(audio_file("mp3", 3))
-    res = client.post("/v1/discover/import", json={"identifier": "free-song"})
+    res = client.post("/v1/discover/import", json={"identifier": "free-song", "acknowledged": True})
     assert res.status_code == 413
     assert sql("select count(*) as n from public.songs")[0]["n"] == 0
 
 
 def test_import_needs_a_login(client, use_archive):
     use_archive(b"")
-    assert client.post("/v1/discover/import", json={"identifier": "free-song"}).status_code == 401
+    assert (
+        client.post(
+            "/v1/discover/import", json={"identifier": "free-song", "acknowledged": True}
+        ).status_code
+        == 401
+    )
 
 
 def test_pending_upload_limit_is_reported(
@@ -233,7 +247,22 @@ def test_pending_upload_limit_is_reported(
     for _ in range(10):
         make_song(user, status="uploading")
     use_archive(audio_file("mp3", 3))
-    res = client.post("/v1/discover/import", json={"identifier": "free-song"})
+    res = client.post("/v1/discover/import", json={"identifier": "free-song", "acknowledged": True})
     assert res.status_code == 429
     assert res.json()["error"]["code"] == "too_many_pending_uploads"
     assert sql("select count(*) as n from public.songs")[0]["n"] == 10
+
+
+def test_import_requires_the_license_acknowledgement(
+    client, login, make_user, use_archive, audio_file, sql
+):
+    login(make_user())
+    use_archive(audio_file("mp3", 3))
+    for payload in (
+        {"identifier": "free-song"},
+        {"identifier": "free-song", "acknowledged": False},
+    ):
+        res = client.post("/v1/discover/import", json=payload)
+        assert res.status_code == 422
+        assert res.json()["error"]["code"] == "acknowledgement_required"
+    assert sql("select count(*) as n from public.songs")[0]["n"] == 0

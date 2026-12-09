@@ -42,6 +42,8 @@ There is no billing on purpose. Karaoki is free, with monthly limits.
 
 The privacy policy, terms and copyright pages are drafts. Have a lawyer read them before you launch.
 
+Songs found through "Find free songs" keep their own licenses and are only added after the user acknowledges them. See [docs/legal.md](docs/legal.md) for what the code does about copyright, what it cannot do, and what the operator still has to arrange. Nothing in this repo is legal advice.
+
 ## How it fits together
 
 ```
