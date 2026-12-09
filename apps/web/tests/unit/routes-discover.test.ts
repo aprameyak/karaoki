@@ -13,6 +13,7 @@ vi.mock("@/lib/supabase/server", () => ({
   }),
 }));
 
+import { POST as assistSongs } from "@/app/api/discover/assist/route";
 import { POST as importSong } from "@/app/api/discover/import/route";
 import { GET as searchSongs } from "@/app/api/discover/search/route";
 import { resetRateLimits } from "@/lib/rate-limit";
@@ -114,5 +115,41 @@ describe("discover import route", () => {
     let last = 200;
     for (let i = 0; i < 11; i += 1) last = (await importRequest({ identifier: "song-1", acknowledged: true })).status;
     expect(last).toBe(429);
+  });
+});
+
+describe("discover assist route", () => {
+  function ask(body: unknown) {
+    return assistSongs(
+      new Request("http://localhost/api/discover/assist", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      }),
+    );
+  }
+
+  it("requires a session", async () => {
+    state.user = null;
+    const spy = mockApi();
+    expect((await ask({ request: "party song" })).status).toBe(401);
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  it("validates the request", async () => {
+    const spy = mockApi();
+    for (const request of ["", "a", " ", "x".repeat(301), 5]) {
+      expect((await ask({ request })).status).toBe(400);
+    }
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  it("forwards only the request text", async () => {
+    const spy = mockApi(200, { results: [], queries: [], assisted: false });
+    const res = await ask({ request: " party song ", extra: "x" });
+    expect(res.status).toBe(200);
+    const [url, init] = spy.mock.calls[0] ?? [];
+    expect(String(url)).toMatch(/\/v1\/discover\/assist$/);
+    expect(JSON.parse(String(init?.body))).toEqual({ request: "party song" });
   });
 });

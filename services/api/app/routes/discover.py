@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field
 from redis import Redis
 
-from app import db, discovery, rate_limit, service
+from app import assist, db, discovery, rate_limit, service
 from app.auth import current_user
 from app.config import get_settings
 from app.deps import get_redis, get_storage
@@ -28,6 +28,15 @@ class ImportBody(BaseModel):
     identifier: str = Field(min_length=1, max_length=100)
     filename: str | None = Field(default=None, max_length=300)
     acknowledged: bool = False
+
+
+class AssistBody(BaseModel):
+    request: str = Field(min_length=2, max_length=300)
+
+
+def get_llm_client() -> Iterator[httpx.Client]:
+    with httpx.Client(timeout=httpx.Timeout(30.0, connect=10.0)) as client:
+        yield client
 
 
 def get_client() -> Iterator[httpx.Client]:
@@ -69,6 +78,31 @@ def search_songs(
         found, client, plan["max_file_bytes"], plan["max_duration_seconds"]
     )
     return {"results": verified}
+
+
+@router.post("/assist")
+def assist_search(
+    body: AssistBody,
+    user: dict = Depends(current_user),
+    redis: Redis = Depends(get_redis),
+    client: httpx.Client = Depends(get_client),
+    llm_client: httpx.Client = Depends(get_llm_client),
+):
+    settings = get_settings()
+    rate_limit.hit(redis, f"discover-assist:{user['id']}", 6)
+    plan = db.get_plan(user["id"])
+    if plan is None:
+        raise ApiError(404, "not_found", "Account not found")
+    outcome = assist.run(
+        body.request,
+        client,
+        llm_client,
+        settings.anthropic_api_key,
+        settings.assist_model,
+        plan["max_file_bytes"],
+        plan["max_duration_seconds"],
+    )
+    return outcome.to_dict()
 
 
 @router.post("/import")
