@@ -15,6 +15,7 @@ interface CallOptions {
   token?: string;
   headers?: Record<string, string>;
   body?: unknown;
+  timeoutMs?: number;
 }
 
 export async function callApi(path: string, options: CallOptions = {}): Promise<Response> {
@@ -27,7 +28,7 @@ export async function callApi(path: string, options: CallOptions = {}): Promise<
       headers,
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
       cache: "no-store",
-      signal: AbortSignal.timeout(60_000),
+      signal: AbortSignal.timeout(options.timeoutMs ?? 60_000),
     });
   } catch {
     throw new ApiCallError(503, "api_unavailable", "The processing service is unavailable right now");

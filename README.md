@@ -15,6 +15,7 @@ Everything below is built. The automated tests cover the code paths listed under
 - Sign up, log in, Google sign in, email verification, password reset
 - Dashboard with usage, storage and recent songs
 - Upload with drag and drop, progress, retries and a rights confirmation
+- Find free songs: search the Internet Archive for songs with a Creative Commons (BY, BY-SA, BY-NC, BY-NC-SA, CC0) or public domain license and add one to your library. Licenses that forbid changes are left out, the license is checked again on the server, and the artist, license and source stay with the song. MP4 clips are accepted and their audio is extracted. Commercial music is not searched.
 - Real vocal separation with Demucs, running in a background worker with real progress
 - Karaoki player: waveform, seek, volume, speed, instrumental / vocals / original (one at a time), downloads, keyboard shortcuts that can be switched off
 - Key and tempo: change the key in semitones and the tempo independently, preview 30 seconds, export the full track

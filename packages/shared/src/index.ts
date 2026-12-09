@@ -49,6 +49,9 @@ export interface Song {
   duration_seconds: number | null;
   peaks: number[] | null;
   is_favorite: boolean;
+  source_url: string | null;
+  source_license: string | null;
+  source_creator: string | null;
   created_at: string;
   updated_at: string;
 }
