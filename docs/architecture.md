@@ -40,6 +40,33 @@ The worker reports a stage (downloading, validating, preparing, separating, enco
 
 A job that gets stuck (for example the worker is killed) is failed and refunded by the cleanup process after 30 minutes without progress.
 
+## Stem separation
+
+The API puts song jobs on the Redis `separation` queue. The RQ worker listens
+to that queue and also handles key and tempo exports from `adjust` and recording
+mixes from `mix`. Encoding is a stage of a separation job on the same worker.
+
+1. The worker downloads the original from private storage. It uses FFprobe to
+   validate the format and duration. Song uploads accept MP3, WAV, M4A and FLAC.
+2. FFmpeg converts the audio to stereo, 44.1 kHz, 16-bit PCM WAV for Demucs.
+3. Demucs runs with `--two-stems vocals` and writes `vocals.wav` and
+   `no_vocals.wav`. The worker reads progress from Demucs during this stage.
+4. FFmpeg encodes both stems as 192 kbps MP3s. The worker uploads them as
+   `vocals.mp3` and `instrumental.mp3` to the private `stems` bucket.
+
+### Local worker settings
+
+Follow the [local setup instructions](../README.md#running-it-with-docker-compose) to fill
+in the root `.env`, then start the stack with `docker compose up --build`.
+Compose starts Redis and sets `REDIS_URL` for the API and worker. The worker
+image includes FFmpeg, Demucs and the default `htdemucs` model.
+
+| Variable | Read by | Purpose |
+| --- | --- | --- |
+| `DEMUCS_MODEL` | API | Model to store on new jobs. Defaults to `htdemucs`. |
+| `DEMUCS_DEVICE` | Worker | Optional device selection. Leave it blank for Demucs to choose, set `cpu` to force CPU execution, or use `cuda` with a CUDA-enabled worker image. |
+| `OMP_NUM_THREADS` | Worker | CPU thread limit passed to Demucs. Defaults to `4`. |
+
 ## Exports and recordings
 
 - A key and tempo export is a row in `audio_exports`. The API queues it on the `adjust` queue and the worker renders it with FFmpeg's Rubber Band filter, so pitch and tempo are independent. Previews are the first 30 seconds and are removed after 24 hours.
