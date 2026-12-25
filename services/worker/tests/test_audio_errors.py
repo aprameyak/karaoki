@@ -1,6 +1,7 @@
 import shutil
 
 import pytest
+
 from worker.audio import MediaError, to_wav
 
 pytestmark = pytest.mark.skipif(not shutil.which("ffmpeg"), reason="ffmpeg not installed")
