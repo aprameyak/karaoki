@@ -72,3 +72,18 @@ body {
   animation: rise 0.5s ease-out both;
 }
 
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  #sheet-print,
+  #sheet-print * {
+    visibility: visible;
+  }
+  #sheet-print {
+    position: absolute;
+    inset: 0 0 auto 0;
+    overflow: visible;
+  }
+}

@@ -9,6 +9,9 @@ dependencies = [
   "torch==2.15.0",
   "torchaudio==2.11.1",
   "numpy>=1.26,<2.4",
+  "basic-pitch>=0.4.0",
+  "onnxruntime>=1.20",
+  "setuptools<81",
 ]
 
 [dependency-groups]
@@ -19,6 +22,13 @@ dev = [
 ]
 
 [tool.uv]
+# basic-pitch runs on its bundled ONNX model, so TensorFlow is never installed.
+override-dependencies = [
+  "tensorflow; python_version < '3'",
+  "tensorflow-macos; python_version < '3'",
+  "tflite-runtime; python_version < '3'",
+  "coremltools; python_version < '3'",
+]
 environments = ["sys_platform != 'darwin' or platform_machine != 'x86_64'"]
 
 [tool.uv.sources]

@@ -18,6 +18,7 @@ from app.routes import (
     jobs,
     recordings,
     reports,
+    sheets,
     songs,
 )
 
@@ -69,6 +70,7 @@ def create_app() -> FastAPI:
     app.include_router(health.router)
     app.include_router(songs.router)
     app.include_router(discover.router)
+    app.include_router(sheets.router)
     app.include_router(jobs.router)
     app.include_router(account.router)
     app.include_router(reports.router)

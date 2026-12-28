@@ -4,6 +4,7 @@ from typing import Any
 
 import psycopg
 from psycopg.rows import dict_row
+from psycopg.types.json import Jsonb
 from psycopg_pool import ConnectionPool
 
 from app.config import get_settings
@@ -248,6 +249,7 @@ def export_user_data(user_id: str) -> dict[str, Any]:
         "processing_jobs": "select * from public.processing_jobs where user_id = %s::uuid order by created_at",
         "recordings": "select * from public.recordings where user_id = %s::uuid order by created_at",
         "usage": "select * from public.usage_records where user_id = %s::uuid order by period_start",
+        "sheets": "select * from public.sheets where user_id = %s::uuid order by created_at",
     }
     return {name: fetch_all(sql, (user_id,)) for name, sql in queries.items()}
 
@@ -740,3 +742,83 @@ def orphan_objects(hours: int, limit: int = 500) -> list[dict]:
         """,
         (hours, limit),
     )
+
+
+def reserve_sheet(user_id: str, sheet: dict[str, Any]) -> str:
+    try:
+        row = fetch_one(
+            """
+            select public.reserve_sheet(
+              %(user)s::uuid, %(work_id)s::uuid, %(title)s, %(composers)s, %(identifier)s,
+              %(url)s, %(license)s, %(creator)s, %(settings)s
+            )::text as id
+            """,
+            {
+                **sheet,
+                "user": user_id,
+                "composers": Jsonb(sheet["composers"]),
+                "settings": Jsonb(sheet["settings"]),
+            },
+        )
+    except psycopg.Error as exc:
+        code = exc.diag.message_primary or ""
+        if code in ("sheet_quota_exceeded", "sheet_in_progress", "profile_not_found"):
+            raise DomainError(code) from exc
+        raise
+    return row["id"]
+
+
+def get_sheet(sheet_id: str, user_id: str | None = None) -> dict | None:
+    return fetch_one(
+        "select * from public.sheets where id = %s::uuid and (%s::uuid is null or user_id = %s::uuid)",
+        (sheet_id, user_id, user_id),
+    )
+
+
+def list_sheets(user_id: str) -> list[dict]:
+    return fetch_all(
+        """
+        select id, title, composers, status, progress, stage, error, created_at
+        from public.sheets where user_id = %s::uuid order by created_at desc limit 50
+        """,
+        (user_id,),
+    )
+
+
+def start_sheet(sheet_id: str) -> bool:
+    return (
+        execute(
+            "update public.sheets set status = 'processing' where id = %s::uuid and status = 'queued'",
+            (sheet_id,),
+        )
+        == 1
+    )
+
+
+def update_sheet_progress(sheet_id: str, stage: str, progress: int) -> None:
+    execute(
+        "update public.sheets set stage = %s, progress = %s, updated_at = now() where id = %s::uuid",
+        (stage, progress, sheet_id),
+    )
+
+
+def save_sheet_notes(sheet_id: str, notes: list, tempo: float) -> None:
+    execute(
+        "update public.sheets set notes = %s, tempo = %s where id = %s::uuid",
+        (Jsonb(notes), tempo, sheet_id),
+    )
+
+
+def save_sheet_edit(sheet_id: str, settings: dict, score: dict | None) -> None:
+    execute(
+        "update public.sheets set settings = %s, score = %s, updated_at = now() where id = %s::uuid",
+        (Jsonb(settings), None if score is None else Jsonb(score), sheet_id),
+    )
+
+
+def finish_sheet(sheet_id: str, status: str, error: str | None = None) -> None:
+    execute("select public.finish_sheet(%s::uuid, %s, %s)", (sheet_id, status, error))
+
+
+def delete_sheet(sheet_id: str) -> None:
+    execute("delete from public.sheets where id = %s::uuid", (sheet_id,))
