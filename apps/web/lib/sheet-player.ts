@@ -1,6 +1,5 @@
 import { cursorSteps, type Score } from "@/lib/sheet";
 
-/** Plays the score with plain oscillators and reports each cursor step. Returns a stop function. */
 export function play(score: Score, tempo: number, onStep: (index: number) => void, onEnd: () => void) {
   const audio = new AudioContext();
   const unit = 60 / tempo / 4;

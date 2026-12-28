@@ -1,9 +1,3 @@
-"""Decide whether a composition may be transcribed, using MusicBrainz credits.
-
-Only public domain compositions pass: every credited writer is [traditional] or died at
-least 71 years ago. Anything unknown is refused.
-"""
-
 import json
 import re
 import time
@@ -33,7 +27,6 @@ def fetch(path: str, client: httpx.Client, redis: Redis) -> dict:
     if cached:
         return json.loads(cached)
     for attempt in range(3):
-        # MusicBrainz allows one request a second for each application.
         while not redis.set("mb:throttle", 1, px=1100, nx=True):
             time.sleep(0.1)
         try:

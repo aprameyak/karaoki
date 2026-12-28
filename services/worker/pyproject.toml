@@ -22,7 +22,6 @@ dev = [
 ]
 
 [tool.uv]
-# basic-pitch runs on its bundled ONNX model, so TensorFlow is never installed.
 override-dependencies = [
   "tensorflow; python_version < '3'",
   "tensorflow-macos; python_version < '3'",

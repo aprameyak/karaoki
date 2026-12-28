@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CreateFlow } from "@/components/sheets/create-flow";
+import { Studio } from "@/components/sheets/studio";
 
 const push = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
@@ -46,5 +47,27 @@ describe("CreateFlow", () => {
     expect(screen.getByText("Still protected")).toBeTruthy();
     expect(screen.getByRole("link", { name: /Musicnotes/ })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Make sheet music" })).toBeNull();
+  });
+});
+
+describe("Studio", () => {
+  it("can undo an edit and only offers to save when something changed", async () => {
+    render(
+      <Studio
+        initial={{
+          id: "s1", title: "Ode", composers: ["B"], status: "completed", stage: null, progress: 100, error: null,
+          notes: [[0, 0.5, 60, 0.9]], tempo: 120, settings: {}, score: null,
+          source_url: "https://archive.org", source_license: "CC BY", source_creator: null,
+        }}
+      />,
+    );
+    const button = (name: string | RegExp) => screen.getByRole("button", { name }) as HTMLButtonElement;
+    expect(button("Save").disabled).toBe(true);
+    fireEvent.click(button(/^C4/));
+    fireEvent.click(button("Up"));
+    expect(button(/^C#4|^C♯4/)).toBeTruthy();
+    expect(button("Save").disabled).toBe(false);
+    fireEvent.click(button("Undo"));
+    expect(button(/^C4/)).toBeTruthy();
   });
 });

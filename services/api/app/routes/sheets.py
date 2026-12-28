@@ -52,7 +52,6 @@ class SaveSheet(BaseModel):
 
 
 def find_source(report: dict, client: httpx.Client, plan: dict) -> dict:
-    """An openly licensed recording that names both the work and who wrote it."""
     composer = report["composers"][0]
     about = "traditional" if composer == "[traditional]" else composer.split()[-1]
     wanted = {w for w in discovery.SEARCH_STRIP.sub(" ", report["title"].lower()).split()}

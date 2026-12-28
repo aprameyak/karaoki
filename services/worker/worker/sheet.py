@@ -1,5 +1,3 @@
-"""Fetch the licensed recording again and write down its notes."""
-
 import logging
 import shutil
 from collections.abc import Callable
@@ -20,7 +18,6 @@ Transcriber = Callable[[Path], tuple[list[list[float]], float]]
 
 
 def transcribe(wav: Path) -> tuple[list[list[float]], float]:
-    """Notes as [start, end, midi pitch, strength] in seconds, and the estimated tempo."""
     import librosa
     import numpy as np
     from basic_pitch.inference import predict

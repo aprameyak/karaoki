@@ -28,7 +28,6 @@ export interface SheetSettings {
   tempo: number | null;
 }
 
-/** Times are in sixteenth notes. Pitches are sounding (concert) MIDI numbers; none means a rest. */
 export interface ScoreEvent {
   start: number;
   length: number;
@@ -81,7 +80,6 @@ function withRests(events: ScoreEvent[], total: number): ScoreEvent[] {
   return out;
 }
 
-/** The highest note starting on each grid step, held until it ends or the next one starts. */
 function melody(notes: RawNote[], unit: number, grid: number, floor: number): ScoreEvent[] {
   const heard = notes.filter((n) => n[3] >= floor);
   const used = heard.length ? heard : notes;
@@ -102,7 +100,6 @@ function melody(notes: RawNote[], unit: number, grid: number, floor: number): Sc
   });
 }
 
-/** The major or minor triad that best explains what sounds in each half measure. */
 function chords(notes: RawNote[], unit: number, total: number): { start: number; root: number; tones: number[] }[] {
   if (!notes.length) return [];
   const origin = Math.min(...notes.map((n) => n[0]));
@@ -111,7 +108,6 @@ function chords(notes: RawNote[], unit: number, total: number): { start: number;
   const key = detectKey(heard);
   const tonic = (key.fifths * 7 + 120) % 12;
   const scale = [0, 2, 4, 5, 7, 9, 11].map((step) => (tonic + step) % 12);
-  // A minor key shares its signature with a major one but centers a sixth higher and raises the fifth chord.
   const home = key.minor ? (tonic + 9) % 12 : tonic;
   const out = [];
   for (let start = 0; start < total; start += MEASURE / 2) {
@@ -189,7 +185,6 @@ function correlation(a: number[], b: number[]): number {
   return top / (Math.sqrt(left * right) || 1);
 }
 
-/** Key signature as a number of sharps (positive) or flats (negative), for sounding pitches. */
 export function keySignature(score: Score): number {
   const weight = new Array<number>(12).fill(0);
   for (const staff of score.staves) {
@@ -202,8 +197,11 @@ function detectKey(weight: number[]): { fifths: number; minor: boolean } {
   let best = { score: -Infinity, fifths: 0, minor: false };
   for (let tonic = 0; tonic < 12; tonic++) {
     const rotated = weight.map((_, i) => weight[(i + tonic) % 12]!);
-    const major = correlation(rotated, MAJOR_PROFILE);
-    const minor = correlation(rotated, MINOR_PROFILE);
+    const total = weight.reduce((a, b) => a + b, 0) || 1;
+    const outsideMajor = [1, 3, 6, 8, 10].reduce((sum, i) => sum + rotated[i]!, 0) / total;
+    const outsideMinor = [1, 4, 6, 9].reduce((sum, i) => sum + rotated[i]!, 0) / total;
+    const major = correlation(rotated, MAJOR_PROFILE) - outsideMajor;
+    const minor = correlation(rotated, MINOR_PROFILE) - outsideMinor;
     if (major > best.score) best = { score: major, fifths: FIFTHS[tonic]!, minor: false };
     if (minor > best.score) best = { score: minor, fifths: FIFTHS[(tonic + 3) % 12]!, minor: true };
   }
@@ -227,7 +225,6 @@ export interface Segment extends ScoreEvent {
   tieStop: boolean;
 }
 
-/** Events cut at barlines and into lengths that can be written as one note. */
 export function segments(events: ScoreEvent[]): Segment[] {
   const out: Segment[] = [];
   for (const event of events) {
@@ -345,7 +342,6 @@ export function toMidi(score: Score, settings: SheetSettings, tempo: number): Ui
   return new Uint8Array([...header, ...tracks.flat()]);
 }
 
-/** Every moment the score cursor stops at, in sixteenths. */
 export function cursorSteps(score: Score): number[] {
   const starts = score.staves.flatMap((staff) => segments(staff.events).map((s) => s.start));
   return [...new Set(starts)].sort((a, b) => a - b);

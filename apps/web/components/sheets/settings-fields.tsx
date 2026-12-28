@@ -110,7 +110,6 @@ export function SettingsFields({
   );
 }
 
-/** A tempo outside the allowed range is treated as not set, so half-typed numbers do no harm. */
 export function cleanSettings(value: SheetSettings): SheetSettings {
   const tempo = value.tempo && value.tempo >= 40 && value.tempo <= 240 ? Math.round(value.tempo) : null;
   return { ...value, tempo };

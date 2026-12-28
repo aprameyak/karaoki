@@ -58,6 +58,11 @@ describe("arrange", () => {
     expect(pitches({ staves: [{ clef: "bass", events: score.staves[1]!.events.slice(0, 1) }] }).map((p) => p % 12)).toEqual([0, 4, 7]);
   });
 
+  it("does not pick a key that a note in the tune contradicts", () => {
+    const tune = [64, 64, 65, 67, 67, 65, 64, 62];
+    expect(keySignature(arrange(tune.map((p, i) => [i * 0.5, (i + 1) * 0.5, p, 0.8] as RawNote), 120, base))).toBe(0);
+  });
+
   it("copes with no notes", () => {
     expect(arrange([], 100, base).staves[0]!.events).toEqual([{ start: 0, length: MEASURE, pitches: [] }]);
   });

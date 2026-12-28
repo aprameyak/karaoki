@@ -77,12 +77,21 @@ export function CreateFlow() {
     });
   }
 
+  const step = !rights ? 0 : rights.allowed ? 2 : 1;
+
   return (
     <div className="space-y-5">
+      <ol aria-label="Steps" className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
+        {["Find the song", "Check the rights", "Choose how it looks"].map((label, i) => (
+          <li key={label} aria-current={i === step ? "step" : undefined} className={i === step ? "font-semibold" : "text-muted"}>
+            {i + 1}. {label}
+          </li>
+        ))}
+      </ol>
       <form onSubmit={search} className="flex items-end gap-3">
         <div className="flex-1">
           <Label htmlFor="song">Song or piece title</Label>
-          <Input id="song" value={query} onChange={(e) => setQuery(e.target.value)} maxLength={120} />
+          <Input id="song" placeholder="Greensleeves" autoComplete="off" value={query} onChange={(e) => setQuery(e.target.value)} maxLength={120} />
         </div>
         <Button type="submit" disabled={busy !== null || query.trim().length < 2}>
           <Search className="h-4 w-4" aria-hidden="true" />
@@ -91,6 +100,10 @@ export function CreateFlow() {
       </form>
 
       {error && <Alert>{error}</Alert>}
+
+      <p role="status" className="sr-only">
+        {works && !rights ? `${works.length} matching songs` : ""}
+      </p>
 
       {works && !rights && (
         <ul aria-label="Matching songs" className="space-y-2">

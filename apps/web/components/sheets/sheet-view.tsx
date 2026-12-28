@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { OpenSheetMusicDisplay } from "opensheetmusicdisplay";
 
-/** Draws MusicXML. The handle moves the playback cursor. */
 export function SheetView({
   xml,
   onReady,
@@ -20,7 +19,7 @@ export function SheetView({
     (async () => {
       const { OpenSheetMusicDisplay: Display } = await import("opensheetmusicdisplay");
       if (stale || !holder.current) return;
-      const osmd = display.current ?? new Display(holder.current, { autoResize: true, backend: "svg" });
+      const osmd = display.current ?? new Display(holder.current, { autoResize: true, backend: "svg", drawTitle: false, drawComposer: false, drawPartNames: false });
       display.current = osmd;
       onReady(osmd);
       await osmd.load(xml);
@@ -33,10 +32,11 @@ export function SheetView({
     };
   }, [xml, onReady]);
 
-  // A score laid out for a narrow screen would be cut off on paper, so lay it out at page width to print.
   useEffect(() => {
     const layout = (width: string) => {
       if (!holder.current || !display.current?.IsReadyToRender()) return;
+      const printing = width !== "";
+      display.current.setOptions({ drawTitle: printing, drawComposer: printing });
       holder.current.style.width = width;
       display.current.render();
     };

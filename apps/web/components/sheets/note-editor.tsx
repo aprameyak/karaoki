@@ -20,7 +20,7 @@ export function NoteEditor({ score, onChange }: { score: Score; onChange: (next:
 
   return (
     <section aria-label="Note editor" className="space-y-3 rounded-xl border border-line p-4">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-semibold">Edit notes</h2>
         <div className="flex items-center gap-2 text-sm">
           <Button

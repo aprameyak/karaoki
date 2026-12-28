@@ -40,7 +40,6 @@ create table public.sheet_usage (
 alter table public.sheet_usage enable row level security;
 revoke all on public.sheet_usage from anon, authenticated;
 
--- Counted apart from the sheets table so that deleting a sheet does not give the allowance back.
 create function public.reserve_sheet(
   p_user uuid, p_work uuid, p_title text, p_composers jsonb, p_identifier text,
   p_url text, p_license text, p_creator text, p_settings jsonb

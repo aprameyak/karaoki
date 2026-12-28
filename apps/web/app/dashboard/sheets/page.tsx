@@ -4,6 +4,8 @@ import { createClient } from "@/lib/supabase/server";
 
 export const metadata = { title: "Sheet music" };
 
+const STATUS: Record<string, string> = { queued: "Waiting", processing: "Writing notes", failed: "Could not finish" };
+
 export default async function SheetsPage() {
   const supabase = await createClient();
   const { data: sheets } = await supabase
@@ -34,14 +36,14 @@ export default async function SheetsPage() {
                 >
                   <span className="truncate">{sheet.title}</span>
                   <span className="shrink-0 text-sm text-muted">
-                    {sheet.status === "completed" ? new Date(sheet.created_at).toLocaleDateString() : sheet.status}
+                    {sheet.status === "completed" ? new Date(sheet.created_at).toLocaleDateString() : (STATUS[sheet.status] ?? sheet.status)}
                   </span>
                 </Link>
               </li>
             ))}
           </ul>
         ) : (
-          <p className="text-sm text-muted">Nothing yet.</p>
+          <p className="text-sm text-muted">Sheets you make are listed here. Search above to make the first one.</p>
         )}
       </section>
     </div>

@@ -1,8 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Download, Play, Printer, Save, Square, Trash2 } from "lucide-react";
+import { ArrowLeft, Download, Play, Printer, Save, Square, Trash2, Undo2 } from "lucide-react";
 import type { OpenSheetMusicDisplay } from "opensheetmusicdisplay";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -39,6 +40,9 @@ export function Studio({ initial }: { initial: Sheet }) {
   const [sheet, setSheet] = useState(initial);
   const [settings, setSettings] = useState<SheetSettings>({ ...DEFAULT_SETTINGS, ...initial.settings });
   const [edited, setEdited] = useState<Score | null>(initial.score);
+  const [history, setHistory] = useState<(Score | null)[]>([]);
+  const [dirty, setDirty] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -61,6 +65,13 @@ export function Studio({ initial }: { initial: Sheet }) {
   }, [waiting, sheet.id]);
 
   useEffect(() => () => stopper.current?.(), []);
+
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
 
   const sourceTempo = Number(sheet.tempo) || 100;
   const tempo = cleanSettings(settings).tempo ?? Math.round(sourceTempo);
@@ -94,8 +105,10 @@ export function Studio({ initial }: { initial: Sheet }) {
     if (reshaped && edited) {
       if (!window.confirm("This arranges the music again and drops your note edits. Continue?")) return;
       setEdited(null);
+      setHistory([]);
     }
     setSettings(next);
+    setDirty(true);
     setMessage(null);
   }
 
@@ -117,9 +130,20 @@ export function Studio({ initial }: { initial: Sheet }) {
   }
 
   async function save() {
+    setSaving(true);
     const out = await postJson(`/api/sheets/${sheet.id}`, { settings: cleanSettings(settings), score: edited });
+    setSaving(false);
     setError(out.ok ? null : out.message);
     setMessage(out.ok ? "Saved" : null);
+    if (out.ok) setDirty(false);
+  }
+
+  function undo() {
+    stop();
+    setEdited(history[history.length - 1] ?? null);
+    setHistory(history.slice(0, -1));
+    setDirty(true);
+    setMessage(null);
   }
 
   async function remove() {
@@ -134,6 +158,10 @@ export function Studio({ initial }: { initial: Sheet }) {
   return (
     <div className="space-y-6">
       <header>
+        <Link href="/dashboard/sheets" className="mb-3 inline-flex min-h-11 items-center gap-2 text-sm text-muted hover:text-ink">
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          All sheets
+        </Link>
         <h1 className="text-3xl font-semibold tracking-tight">{sheet.title}</h1>
         <p className="mt-1 text-muted">{composer}</p>
         <p className="mt-1 text-sm text-muted">
@@ -170,49 +198,59 @@ export function Studio({ initial }: { initial: Sheet }) {
             This is an automatic transcription. Listen and check it, and fix any wrong notes below.
           </p>
           <SettingsFields value={settings} onChange={changeSettings} />
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button onClick={playing ? stop : start}>
               {playing ? <Square className="h-4 w-4" aria-hidden="true" /> : <Play className="h-4 w-4" aria-hidden="true" />}
               {playing ? "Stop" : "Play"}
             </Button>
-            <Button variant="secondary" onClick={save}>
+            <Button variant="secondary" onClick={save} disabled={!dirty || saving}>
               <Save className="h-4 w-4" aria-hidden="true" />
-              Save
+              {saving ? "Saving..." : "Save"}
             </Button>
-            <Button variant="outline" onClick={() => window.print()}>
+            <Button variant="ghost" onClick={undo} disabled={history.length === 0}>
+              <Undo2 className="h-4 w-4" aria-hidden="true" />
+              Undo
+            </Button>
+            <p role="status" className="text-sm text-muted">
+              {dirty ? "Unsaved changes" : message}
+            </p>
+          </div>
+          <div role="group" aria-label="Download" className="flex flex-wrap items-center gap-2">
+            <span className="mr-1 text-sm text-muted">Download</span>
+            <Button size="sm" variant="outline" onClick={() => window.print()}>
               <Printer className="h-4 w-4" aria-hidden="true" />
               PDF
             </Button>
-            <Button variant="outline" onClick={() => download(toMidi(score, settings, tempo), "audio/midi", "mid")}>
+            <Button size="sm" variant="outline" onClick={() => download(toMidi(score, settings, tempo), "audio/midi", "mid")}>
               <Download className="h-4 w-4" aria-hidden="true" />
               MIDI
             </Button>
             <Button
+              size="sm"
               variant="outline"
               onClick={() => download(xml, "application/vnd.recordare.musicxml+xml", "musicxml")}
             >
               <Download className="h-4 w-4" aria-hidden="true" />
               MusicXML
             </Button>
-            <Button variant="danger" onClick={remove}>
-              <Trash2 className="h-4 w-4" aria-hidden="true" />
-              Delete
-            </Button>
           </div>
-          {message && (
-            <p role="status" className="text-sm text-muted">
-              {message}
-            </p>
-          )}
           <SheetView xml={xml} onReady={ready} />
           <NoteEditor
             score={score}
             onChange={(next) => {
               stop();
+              setHistory((past) => [...past.slice(-49), edited]);
               setEdited(next);
+              setDirty(true);
               setMessage(null);
             }}
           />
+          <div className="border-t border-line pt-4">
+            <Button variant="danger" size="sm" onClick={remove}>
+              <Trash2 className="h-4 w-4" aria-hidden="true" />
+              Delete sheet
+            </Button>
+          </div>
         </>
       )}
     </div>
