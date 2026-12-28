@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Library, LayoutDashboard, Search, Settings, Shield, UploadCloud } from "lucide-react";
+import { Library, LayoutDashboard, Search, Settings, Shield, UploadCloud, Music } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const ITEMS = [
   { href: "/dashboard", label: "Overview", icon: LayoutDashboard, exact: true },
   { href: "/dashboard/upload", label: "Upload", icon: UploadCloud, exact: false },
   { href: "/dashboard/discover", label: "Find songs", icon: Search, exact: false },
+  { href: "/dashboard/sheets", label: "Sheets", icon: Music, exact: false },
   { href: "/dashboard/library", label: "Library", icon: Library, exact: false },
   { href: "/dashboard/settings", label: "Settings", icon: Settings, exact: false },
 ];
@@ -48,7 +49,7 @@ export function MobileNav({ isAdmin = false }: { isAdmin?: boolean }) {
       aria-label="Dashboard"
       className={cn(
         "fixed inset-x-0 bottom-0 z-30 grid border-t border-line bg-bg/95 backdrop-blur md:hidden",
-        isAdmin ? "grid-cols-5" : "grid-cols-4",
+        isAdmin ? "grid-cols-7" : "grid-cols-6",
       )}
     >
       {items.map(({ href, label, icon: Icon, exact }) => (

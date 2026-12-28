@@ -117,12 +117,13 @@ def clean_query(query: str) -> str:
     return text
 
 
-def build_search(term: str) -> dict:
+def build_search(term: str, about: str | None = None) -> dict:
+    mention = f' AND (title:("{about}") OR creator:("{about}") OR description:("{about}"))' if about else ""
     return {
         "q": (
             "mediatype:(audio OR movies) AND licenseurl:(*creativecommons.org*) "
             "AND NOT licenseurl:(*-nd*) "
-            f'AND (title:("{term}") OR creator:("{term}"))'
+            f'AND (title:("{term}") OR creator:("{term}")){mention}'
         ),
         "fl[]": ["identifier", "title", "creator", "licenseurl", "mediatype"],
         "sort[]": "downloads desc",
@@ -165,9 +166,10 @@ def make_result(identifier: str, meta: dict, license_: License) -> Result:
     )
 
 
-def search(query: str, client: httpx.Client) -> list[Result]:
+def search(query: str, client: httpx.Client, about: str | None = None) -> list[Result]:
     term = clean_query(query)
-    data = get_json(client, f"{ARCHIVE_URL}/advancedsearch.php", build_search(term))
+    params = build_search(term, clean_query(about) if about else None)
+    data = get_json(client, f"{ARCHIVE_URL}/advancedsearch.php", params)
     response = data.get("response")
     docs = response.get("docs") if isinstance(response, dict) else None
     if not isinstance(docs, list):

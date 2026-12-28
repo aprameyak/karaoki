@@ -19,6 +19,7 @@ Everything below is built. The automated tests cover the code paths listed under
 - Real vocal separation with Demucs, running in a background worker with real progress
 - Karaoki player: waveform, seek, volume, speed, instrumental / vocals / original (one at a time), downloads, keyboard shortcuts that can be switched off
 - Key and tempo: change the key in semitones and the tempo independently, preview 30 seconds, export the full track
+- Sheet Music Studio: search a song, confirm it, and get sheet music for seven instruments from an openly licensed recording, with difficulty, key, tempo and arrangement choices, note editing, synced playback, and PDF, MIDI and MusicXML downloads. Only public domain compositions are allowed (checked against MusicBrainz); others are refused with links to shops that sell licensed copies. Transcription uses the open Basic Pitch model in the worker. It is automatic and will get some notes wrong, especially with busy recordings. Five sheets a month.
 - Lyrics: paste lyrics or import a timestamped .lrc file, synced highlighting, auto-scroll, full screen, timing offset and a stamp tool
 - Recording studio: record over the instrumental in the browser, adjust sync and volume, mix on the server, download, retake and remix
 - Admin dashboard: users, jobs, failed jobs with retry, processing time, storage, cost estimates, copyright reports and support requests

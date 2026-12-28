@@ -32,3 +32,12 @@ This is an engineering summary of the copyright risks in Karaoki and what the co
 - Have the terms, privacy and copyright pages reviewed, including the wording about non-commercial licenses. Karaoki is free, but whether any use counts as "non-commercial" under a given license depends on the license and the facts.
 - Review the position for your jurisdiction and your users' jurisdictions.
 - Reconsider the rights confirmation and acknowledgement wording after legal review.
+
+## Sheet music
+
+Writing out a piece involves two rights, and both are checked on the server before anything is downloaded.
+
+- **Composition.** MusicBrainz credits must show that every composer, writer and lyricist is traditional or died at least 71 years ago. Missing credits or dates mean refusal.
+- **Recording.** The same Internet Archive license rules as "Find free songs" apply, and the item must name both the piece and its composer (or "traditional").
+
+Limits of this check: MusicBrainz and the Archive are edited by the public and can be wrong. "Life plus 70 years" is not the rule everywhere, and a particular arrangement of a public domain piece can itself be protected. Have this reviewed for your jurisdiction.
