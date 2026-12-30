@@ -29,14 +29,17 @@ try {
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     );
-    assert(
-      !requests.some(
-        (request) =>
-          request.url().includes("instrumental") ||
-          request.postData()?.includes("instrumental") ||
-          (request.postDataBuffer() && !request.url().endsWith("/cdn-cgi/rum")),
-      ),
-    );
+    for (const request of requests) {
+      assert(!request.url().includes("instrumental"));
+      if (!request.postDataBuffer()) continue;
+      const url = new URL(request.url());
+      assert.equal(url.origin, "https://karaoki.aprameyakannan.com");
+      assert.equal(url.pathname, "/cdn-cgi/rum");
+      assert.equal(request.method(), "POST");
+      assert(request.postDataBuffer().length < 10000);
+      assert(request.postDataJSON().pageloadId);
+      assert(!request.postData().includes("instrumental"));
+    }
     await page.close();
   }
   console.log("Practice track and local library passed");
