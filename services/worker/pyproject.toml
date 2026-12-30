@@ -23,6 +23,7 @@ dev = [
 
 [tool.uv]
 override-dependencies = [
+  "resampy==0.4.3",
   "tensorflow; python_version < '3'",
   "tensorflow-macos; python_version < '3'",
   "tflite-runtime; python_version < '3'",
