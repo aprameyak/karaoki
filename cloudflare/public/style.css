@@ -227,3 +227,17 @@ summary {
   border: 0;
   padding: 0;
 }
+#catalog {
+  margin-top: 16px;
+}
+#query {
+  padding: 10px;
+  border: 1px solid #abb2aa;
+  border-radius: 5px;
+}
+#matches {
+  overflow-wrap: anywhere;
+}
+#matches li {
+  margin-bottom: 10px;
+}

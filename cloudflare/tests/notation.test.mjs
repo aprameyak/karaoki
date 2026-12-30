@@ -51,3 +51,18 @@ test("pads rests, ties across a bar and transposes written trumpet pitches", () 
     32,
   );
 });
+
+test("optional chords keep distinct notes on one beat and use the same bar length", () => {
+  const events = [60, 64, 67, 67, 72, 84].map((pitchMidi, i) => ({
+    pitchMidi,
+    startTimeSeconds: 0,
+    durationSeconds: 0.5,
+    amplitude: 1 - i / 10,
+  }));
+  const line = melody(events, 120, 0, 2, 4);
+  assert.deepEqual(line[0].chord, [64, 67, 72]);
+  const xml = musicXML(line, 120, "Piano");
+  assert.equal(xml.match(/<chord\/>/g).length, 3);
+  assert.equal(xml.match(/<measure /g).length, 1);
+  assert.deepEqual(melody(events, 120, 0, 2)[0].chord, []);
+});

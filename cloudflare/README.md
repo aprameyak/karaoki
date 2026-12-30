@@ -1,6 +1,6 @@
 # Karaoki practice studio
 
-This standalone Cloudflare entry point keeps the original Next.js and Python app available. Guests can separate audio, practice with timed lyrics, record and remix takes, and transcribe their own recordings. Accounts sync playback speed only. Closing the tab discards the tracks. There is no server-side song library, remote song search or export queue.
+This standalone Cloudflare entry point keeps the original Next.js and Python app available. Guests can separate audio, practice with timed lyrics, record and remix takes, and transcribe their own recordings. Accounts sync playback speed only. Closing the tab discards the tracks. There is no server-side song library, remote audio import or export queue.
 
 Use Node 24 and run these commands from this directory.
 
@@ -14,7 +14,7 @@ With Chrome installed, run `node tests/sheet-browser.mjs` to check Basic Pitch t
 
 ## Sheet music
 
-Basic Pitch runs in a separate worker. The score keeps one note per onset, prioritizes the strongest detection, and uses a 4/4 grid. The user supplies tempo. Transposing instruments use written pitches in MusicXML and concert pitch in MIDI. The preview plays a simple tone. Changing the tempo or rhythmic grid resets pitch edits. Print from the browser to save a PDF. These are draft melodies, not full arrangements.
+Basic Pitch runs in a separate worker. The score defaults to the strongest note at each onset on a 4/4 grid. With chords keeps up to four simultaneous pitches with a shared duration. The user supplies tempo. Transposing instruments use written pitches in MusicXML and concert pitch in MIDI. The preview plays a simple tone. Changing the tempo or rhythmic grid resets pitch edits. Print from the browser to save a PDF. These are draft melodies, not full arrangements.
 
 ## Accounts
 

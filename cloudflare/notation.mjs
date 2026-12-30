@@ -17,7 +17,7 @@ export function nameOf(pitch) {
   return pitches[pitch % 12] + (Math.floor(pitch / 12) - 1);
 }
 
-export function melody(notes, bpm, shift, grid) {
+export function melody(notes, bpm, shift, grid, voices = 1) {
   const slots = new Map();
   const units = (bpm * 4) / 60;
   for (const note of notes) {
@@ -26,19 +26,25 @@ export function melody(notes, bpm, shift, grid) {
       Math.round((note.startTimeSeconds * units) / grid) * grid,
     );
     const pitch = note.pitchMidi + shift;
-    if (
-      pitch < 0 ||
-      pitch > 127 ||
-      slots.get(start)?.strength >= note.amplitude
-    )
-      continue;
+    if (pitch < 0 || pitch > 127) continue;
     const length = Math.max(
       grid,
       Math.round((note.durationSeconds * units) / grid) * grid,
     );
-    slots.set(start, { start, pitch, length, strength: note.amplitude });
+    const group = slots.get(start) ?? [];
+    group.push({ start, pitch, length, strength: note.amplitude });
+    slots.set(start, group);
   }
-  const line = [...slots.values()].sort((a, b) => a.start - b.start);
+  const line = [...slots.values()]
+    .map((group) => {
+      group.sort((a, b) => b.strength - a.strength);
+      const [first, ...others] = group;
+      const chord = [...new Set(others.map((n) => n.pitch))]
+        .filter((p) => p !== first.pitch)
+        .slice(0, voices - 1);
+      return { ...first, chord };
+    })
+    .sort((a, b) => a.start - b.start);
   for (let i = 1; i < line.length; i++) {
     line[i - 1].length = Math.min(
       line[i - 1].length,
@@ -69,7 +75,7 @@ export function musicXML(notes, bpm, instrument) {
     instrument +
     '</part-name></score-part></part-list><part id="P1">';
   let cursor = 0;
-  function append(count, pitch) {
+  function append(count, pitchesAtBeat = [undefined]) {
     let previous = false;
     while (count > 0) {
       if (cursor % 16 === 0)
@@ -95,32 +101,35 @@ export function musicXML(notes, bpm, instrument) {
       const type = ["16th", "eighth", "quarter", "half", "whole"][
         Math.log2(duration)
       ];
-      const ties = [];
-      xml += "<note>";
-      if (pitch === undefined) xml += "<rest/>";
-      else {
-        const written = pitch + offset;
-        const name = pitches[written % 12];
-        xml +=
-          "<pitch><step>" +
-          name[0] +
-          "</step>" +
-          (name.length === 2 ? "<alter>1</alter>" : "") +
-          "<octave>" +
-          (Math.floor(written / 12) - 1) +
-          "</octave></pitch>";
-        if (previous) ties.push("stop");
-        if (count > duration) ties.push("start");
+      for (const [index, pitch] of pitchesAtBeat.entries()) {
+        const ties = [];
+        xml += "<note>";
+        if (index) xml += "<chord/>";
+        if (pitch === undefined) xml += "<rest/>";
+        else {
+          const written = pitch + offset;
+          const name = pitches[written % 12];
+          xml +=
+            "<pitch><step>" +
+            name[0] +
+            "</step>" +
+            (name.length === 2 ? "<alter>1</alter>" : "") +
+            "<octave>" +
+            (Math.floor(written / 12) - 1) +
+            "</octave></pitch>";
+          if (previous) ties.push("stop");
+          if (count > duration) ties.push("start");
+        }
+        xml += "<duration>" + duration + "</duration>";
+        for (const tie of ties) xml += '<tie type="' + tie + '"/>';
+        xml += "<type>" + type + "</type>";
+        if (ties.length)
+          xml +=
+            "<notations>" +
+            ties.map((t) => '<tied type="' + t + '"/>').join("") +
+            "</notations>";
+        xml += "</note>";
       }
-      xml += "<duration>" + duration + "</duration>";
-      for (const tie of ties) xml += '<tie type="' + tie + '"/>';
-      xml += "<type>" + type + "</type>";
-      if (ties.length)
-        xml +=
-          "<notations>" +
-          ties.map((t) => '<tied type="' + t + '"/>').join("") +
-          "</notations>";
-      xml += "</note>";
       cursor += duration;
       count -= duration;
       previous = true;
@@ -129,7 +138,7 @@ export function musicXML(notes, bpm, instrument) {
   }
   for (const note of notes) {
     append(note.start - cursor);
-    append(note.length, note.pitch);
+    append(note.length, [note.pitch, ...(note.chord ?? [])]);
   }
   if (cursor % 16) append(16 - (cursor % 16));
   return xml + "</part></score-partwise>";

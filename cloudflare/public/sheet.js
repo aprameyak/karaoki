@@ -2,7 +2,9 @@ const el = (id) => document.getElementById(id);
 let tools, notes, playback, renderer;
 const edits = new Map();
 const selection = el("note");
-const settings = ["tempo", "instrument", "grid", "shift"].map(el);
+const settings = ["tempo", "instrument", "grid", "shift", "arrangement"].map(
+  el,
+);
 
 export function stopMelody() {
   playback?.close();
@@ -34,8 +36,15 @@ function line() {
     +el("tempo").value,
     +el("shift").value,
     +el("grid").value,
+    +el("arrangement").value,
   );
-  for (const note of result) note.pitch += edits.get(note.start) || 0;
+  for (const note of result) {
+    note.pitch = Math.max(
+      0,
+      Math.min(127, note.pitch + (edits.get(note.start) || 0)),
+    );
+    note.chord = note.chord.filter((pitch) => pitch !== note.pitch);
+  }
   return result;
 }
 
@@ -113,22 +122,26 @@ el("listen").onclick = async () => {
   el("listen").textContent = "Stop melody";
   const melody = line();
   for (const [i, n] of melody.entries()) {
-    const osc = ctx.createOscillator(),
-      volume = ctx.createGain();
-    const at = start + n.start * unit,
-      end = at + n.length * unit;
-    osc.frequency.value = 440 * 2 ** ((n.pitch - 69) / 12);
-    volume.gain.setValueAtTime(0, at);
-    volume.gain.linearRampToValueAtTime(0.15, at + 0.01);
-    volume.gain.linearRampToValueAtTime(0, end);
-    osc.connect(volume).connect(ctx.destination);
-    osc.onended = () => {
-      if (playback === ctx) {
-        if (i === melody.length - 1) stopMelody();
-        else selection.selectedIndex = i + 1;
-      }
-    };
-    osc.start(at);
-    osc.stop(end);
+    const group = [n.pitch, ...n.chord];
+    for (const pitch of group) {
+      const osc = ctx.createOscillator(),
+        volume = ctx.createGain();
+      const at = start + n.start * unit,
+        end = at + n.length * unit;
+      osc.frequency.value = 440 * 2 ** ((pitch - 69) / 12);
+      volume.gain.setValueAtTime(0, at);
+      volume.gain.linearRampToValueAtTime(0.15 / group.length, at + 0.01);
+      volume.gain.linearRampToValueAtTime(0, end);
+      osc.connect(volume).connect(ctx.destination);
+      if (pitch === n.pitch)
+        osc.onended = () => {
+          if (playback === ctx) {
+            if (i === melody.length - 1) stopMelody();
+            else selection.selectedIndex = i + 1;
+          }
+        };
+      osc.start(at);
+      osc.stop(end);
+    }
   }
 };
