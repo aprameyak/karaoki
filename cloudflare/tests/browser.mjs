@@ -9,14 +9,17 @@ try {
   const writes = [];
   page.on("request", (req) => {
     if (req.method() === "GET") return;
+    const url = new URL(req.url());
     if (
-      req.url() === "https://karaoki.aprameyakannan.com/cdn-cgi/rum" &&
+      url.origin === "https://karaoki.aprameyakannan.com" &&
+      url.pathname === "/cdn-cgi/rum" &&
+      !url.search &&
       req.method() === "POST" &&
       req.postDataBuffer().length < 10000 &&
       req.postDataJSON().pageloadId
     )
       return;
-    writes.push(req.method());
+    writes.push([req.method(), url.origin, url.pathname]);
   });
   await page.goto(process.env.STUDIO_URL || "http://127.0.0.1:8136");
   assert(
