@@ -3,18 +3,44 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Karaoki · Practice studio</title>
+    <title>Karaoki – Vocal remover and karaoke practice studio</title>
     <meta
       name="description"
-      content="Separate vocals and practice with your own backing track directly in your browser."
+      content="Separate vocals from a song in your browser. Practice at your own speed and download the backing track and vocals as WAV files."
     />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="canonical" href="https://karaoki.aprameyakannan.com/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://karaoki.aprameyakannan.com/" />
+    <meta
+      property="og:title"
+      content="Karaoki – Vocal remover and karaoke practice studio"
+    />
+    <meta
+      property="og:description"
+      content="Separate vocals on your device and download both tracks as WAV files."
+    />
+    <meta name="twitter:card" content="summary" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Karaoki",
+        "url": "https://karaoki.aprameyakannan.com/",
+        "applicationCategory": "MultimediaApplication",
+        "description": "Separate vocals and backing tracks in your browser, adjust playback speed and download stereo WAV files."
+      }
+    </script>
     <link rel="stylesheet" href="/style.css" />
     <script type="module" src="/studio.js"></script>
     <script type="module" src="/account.js"></script>
   </head>
   <body>
     <header>
-      <strong><span>❚ı❙ı</span> Karaoki</strong>
+      <strong
+        ><span><img src="/icon.svg" alt="" width="26" height="26" /></span>
+        Karaoki</strong
+      >
       <div id="account"></div>
     </header>
     <main>
@@ -53,9 +79,21 @@
         <p id="sync" role="status"></p>
         <div id="tracks"></div>
       </section>
-      <p>
-        Your audio stays in this tab. Download the WAV files before closing it.
-      </p>
+      <details>
+        <summary>How does Karaoki separate vocals?</summary>
+        <p>
+          Karaoki runs Demucs in your browser. It estimates the vocals and
+          subtracts them from the original mix to create a backing track. Some
+          vocals or instruments may bleed through.
+        </p>
+      </details>
+      <details>
+        <summary>Where does my audio go?</summary>
+        <p>
+          Your song stays in this tab. Download the two stereo WAV files before
+          closing it. Changing the practice speed affects playback only.
+        </p>
+      </details>
     </main>
   </body>
 </html>

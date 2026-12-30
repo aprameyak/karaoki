@@ -102,3 +102,14 @@ h2 {
 a {
   font-size: 14px;
 }
+header img {
+  vertical-align: middle;
+}
+details {
+  padding: 16px 0;
+  border-top: 1px solid #37324e;
+}
+summary {
+  cursor: pointer;
+  font-weight: 600;
+}
