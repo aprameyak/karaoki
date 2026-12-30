@@ -5,12 +5,14 @@ const browser = await chromium.launch({ channel: "chrome" });
 try {
   const page = await browser.newPage({ viewport: { width: 375, height: 820 } });
   await page.goto(process.env.STUDIO_URL || "http://127.0.0.1:8136");
-  await page.getByText("Find a recording on Internet Archive").click();
+  await page.locator("#matches a").first().waitFor();
+  assert.match(
+    await page.locator("#searchStatus").innerText(),
+    /Featured composer/,
+  );
   await page.locator("#query").fill("Bach");
   await page.locator("#catalog button").click();
-  await page.waitForFunction(
-    () => !document.querySelector("#catalog button").disabled,
-  );
+  await page.locator("#matches a").first().waitFor();
   console.log(await page.locator("#searchStatus").innerText());
   assert((await page.locator("#matches a").count()) > 0);
   for (const link of await page.locator("#matches a").all()) {

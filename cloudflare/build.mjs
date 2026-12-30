@@ -3,6 +3,10 @@ import { cp, copyFile, mkdir } from "node:fs/promises";
 
 await mkdir("dist", { recursive: true });
 await cp("public", "dist", { recursive: true });
+await copyFile(
+  "../apps/web/public/demo/before-full-mix.mp3",
+  "dist/practice.mp3",
+);
 for (const ext of ["wasm", "mjs"]) {
   const name = "ort-wasm-simd-threaded." + ext;
   await copyFile("node_modules/onnxruntime-web/dist/" + name, "dist/" + name);

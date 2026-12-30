@@ -1,3 +1,4 @@
+import { setupLibrary } from "./library.js";
 import { resetRecording, connectRecorder } from "./recorder.js";
 import { resetSheet, showSheet, stopMelody } from "./sheet.js";
 import { setBacking } from "./lyrics.js";
@@ -11,7 +12,7 @@ const speed = get("speed");
 let worker, vocals;
 const original = get("original");
 function busy(active) {
-  song.disabled = active;
+  song.disabled = get("library").disabled = active;
   start.disabled = get("transcribe").disabled = active || !song.files.length;
   get("voiceScore").disabled = active;
   cancel.hidden = true;
@@ -177,3 +178,5 @@ async function transcribe(file) {
     finish("Could not read this file. Try a WAV or MP3.");
   }
 }
+
+setupLibrary(song, busy);

@@ -241,3 +241,29 @@ summary {
 #matches li {
   margin-bottom: 10px;
 }
+#library {
+  margin: 0 0 18px;
+  padding: 0;
+  border: none;
+  min-width: 0;
+}
+#library legend {
+  padding: 0;
+  font-weight: 600;
+}
+#sample {
+  background: #1d473c;
+  color: white;
+}
+#filter {
+  padding: 10px;
+}
+#picks {
+  display: grid;
+  margin: 12px 0;
+  gap: 6px;
+}
+#picks button {
+  text-align: left;
+  overflow-wrap: anywhere;
+}

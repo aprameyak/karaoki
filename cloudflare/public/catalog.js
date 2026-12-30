@@ -2,11 +2,29 @@ const form = document.getElementById("catalog");
 const results = document.getElementById("matches");
 const message = document.getElementById("searchStatus");
 
-form.onsubmit = async (event) => {
+const discover = document.getElementById("discover");
+const composers = [
+  "Bach",
+  "Mozart",
+  "Chopin",
+  "Beethoven",
+  "Vivaldi",
+  "Schubert",
+];
+let index = Math.floor(Date.now() / 86400000);
+let request;
+
+form.onsubmit = (event) => {
   event.preventDefault();
-  const button = form.querySelector("button");
-  if (button.disabled) return;
-  const terms = form.elements.query.value.match(/[\p{L}\p{N}]+/gu)?.slice(0, 8);
+  search(form.elements.query.value);
+};
+discover.onclick = () => search(composers[index++ % composers.length], true);
+
+async function search(query, suggestion = false) {
+  request?.abort();
+  const controller = new AbortController();
+  request = controller;
+  const terms = query.match(/[\p{L}\p{N}]+/gu)?.slice(0, 8);
   results.replaceChildren();
   if (!terms?.length) {
     message.textContent = "Enter a title or artist.";
@@ -24,7 +42,7 @@ form.onsubmit = async (event) => {
     rows: "15",
     output: "json",
   });
-  button.disabled = true;
+  const timeout = setTimeout(() => controller.abort(), 15000);
   message.textContent = "Searching Internet Archive…";
   try {
     const response = await fetch(
@@ -32,13 +50,14 @@ form.onsubmit = async (event) => {
       {
         credentials: "omit",
         referrerPolicy: "no-referrer",
-        signal: AbortSignal.timeout(15000),
+        signal: controller.signal,
       },
     );
     if (!response.ok) throw new Error();
     const {
       response: { docs },
     } = await response.json();
+    if (request !== controller) return;
     for (const { identifier, title, creator, licenseurl } of docs) {
       if (
         !/^[a-z0-9][a-z0-9._-]{0,99}$/i.test(identifier) ||
@@ -69,12 +88,16 @@ form.onsubmit = async (event) => {
       if (results.children.length === 6) break;
     }
     message.textContent = results.children.length
-      ? "Check the item’s rights and credits before using a recording. Open a result, then choose your authorized local file above."
+      ? (suggestion ? "Featured composer · " + query + ". " : "") +
+        "Links open on Internet Archive. Check the rights before using a recording."
       : "No matching records with a CC0 or public domain label.";
   } catch {
+    if (request !== controller) return;
     message.textContent =
       "Internet Archive is unavailable. You can still open a local file.";
   } finally {
-    button.disabled = false;
+    clearTimeout(timeout);
   }
-};
+}
+
+discover.click();
