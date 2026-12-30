@@ -56,11 +56,11 @@ def test_progress_lines_are_parsed(patched, tmp_path):
     assert vocals.name == "vocals.wav" and instrumental.name == "no_vocals.wav"
 
 
-def test_failure_reports_the_tail_of_the_log(patched, tmp_path):
+def test_failure_reports_the_tail_of_the_log(patched, tmp_path, caplog):
     patched(
         """
         import sys
-        sys.stderr.write("loading model\\n")
+        sys.stderr.write("x" * 5000 + "loading model\\n")
         sys.stderr.write("RuntimeError: out of memory\\n")
         sys.exit(3)
         """
@@ -72,6 +72,10 @@ def test_failure_reports_the_tail_of_the_log(patched, tmp_path):
     assert "out of memory" not in str(err.value)
     assert "could not be separated" in str(err.value)
     assert "out of memory" in err.value.detail
+    fields = caplog.records[-1].fields
+    assert fields["code"] == 3
+    assert fields["tail"] == err.value.detail
+    assert len(fields["tail"]) <= 300
 
 
 def test_missing_outputs_are_an_error(patched, tmp_path):

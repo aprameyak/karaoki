@@ -99,3 +99,17 @@ def test_extension_helper():
     assert extension_of("a.b.flac") == "flac"
     assert extension_of("song.exe") is None
     assert extension_of("noextension") is None
+
+
+@pytest.mark.parametrize("filename", ["track.mp3.exe", "track.wav.", "clip.m4a ", "a.webm", ""])
+def test_invalid_upload_suffixes(filename):
+    assert extension_of(filename) is None
+
+
+@pytest.mark.parametrize("suffix,header", [("wav", b"RIFF"), ("flac", b"fLaC"), ("mp3", b"ID3")])
+def test_truncated_headers(tmp_path, suffix, header):
+    path = tmp_path / f"clip.{suffix}"
+    path.write_bytes(header)
+    with pytest.raises(ApiError) as err:
+        inspect_audio(str(path), max_duration=60)
+    assert err.value.code == "invalid_audio"

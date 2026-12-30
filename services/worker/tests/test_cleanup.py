@@ -200,3 +200,24 @@ def test_old_temp_directories_are_swept(tmp_path, monkeypatch):
     os.utime(old, (past, past))
     assert cleanup.sweep_temp(1) == 1
     assert not old.exists() and new.exists()
+
+
+@pytest.mark.parametrize("failure", [FileNotFoundError, PermissionError])
+def test_sweep_counts_only_removed_directories(tmp_path, monkeypatch, caplog, failure):
+    from types import SimpleNamespace
+
+    monkeypatch.setattr(cleanup, "get_settings", lambda: SimpleNamespace(temp_dir=tmp_path))
+    for name in ("blocked", "removed"):
+        (tmp_path / name).mkdir()
+    remove = cleanup.shutil.rmtree
+
+    def try_remove(entry):
+        if entry.name == "blocked":
+            raise failure()
+        remove(entry)
+
+    monkeypatch.setattr(cleanup.shutil, "rmtree", try_remove)
+    assert cleanup.sweep_temp(-1) == 1
+    assert not (tmp_path / "removed").exists()
+    if failure is PermissionError:
+        assert "could not remove temporary job" in caplog.text
