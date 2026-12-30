@@ -1,0 +1,1 @@
+CREATE TABLE IF NOT EXISTS preferences (user_id TEXT PRIMARY KEY, speed REAL NOT NULL);

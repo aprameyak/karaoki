@@ -1,0 +1,27 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "karaoki-studio",
+  "compatibility_date": "2026-01-01",
+  "main": "worker.mjs",
+  "assets": {
+    "directory": "dist",
+    "binding": "ASSETS"
+  },
+  "ratelimits": [
+    {
+      "name": "LIMIT",
+      "namespace_id": "48210",
+      "simple": {
+        "limit": 20,
+        "period": 60
+      }
+    }
+  ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "karaoki-preferences",
+      "database_id": "731e47fc-2791-42ff-8776-ed29df34bdaf"
+    }
+  ]
+}
