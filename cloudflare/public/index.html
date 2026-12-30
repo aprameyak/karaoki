@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Karaoki · Practice studio</title>
+    <meta
+      name="description"
+      content="Separate vocals and practice with your own backing track directly in your browser."
+    />
+    <link rel="stylesheet" href="/style.css" />
+    <script type="module" src="/studio.js"></script>
+    <script type="module" src="/account.js"></script>
+  </head>
+  <body>
+    <header>
+      <strong><span>❚ı❙ı</span> Karaoki</strong>
+      <div id="account"></div>
+    </header>
+    <main>
+      <p class="label">PRACTICE STUDIO</p>
+      <h1>Sing it your way.</h1>
+      <p>
+        Separate vocals, slow down tricky parts and take the backing track with
+        you.
+      </p>
+      <section>
+        <label for="song">Choose a song</label>
+        <input type="file" id="song" accept="audio/*" />
+        <p>
+          Up to 5 minutes · 60 MB · Use audio you have permission to process.
+        </p>
+        <button id="start" disabled>Separate vocals</button>
+        <button id="cancel" hidden>Cancel</button>
+        <p role="status" id="status">
+          The first run downloads a 181 MB model from Hugging Face. Processing
+          can take several minutes. Desktop recommended.
+        </p>
+      </section>
+      <section id="results" hidden>
+        <h2 id="title"></h2>
+        <div class="controls">
+          <label for="speed">Practice speed</label>
+          <select id="speed">
+            <option>0.5</option>
+            <option>0.75</option>
+            <option selected>1</option>
+            <option>1.25</option>
+            <option>1.5</option>
+          </select>
+          <button id="save" hidden>Save speed</button>
+        </div>
+        <p id="sync" role="status"></p>
+        <div id="tracks"></div>
+      </section>
+      <p>
+        Your audio stays in this tab. Download the WAV files before closing it.
+      </p>
+    </main>
+  </body>
+</html>
