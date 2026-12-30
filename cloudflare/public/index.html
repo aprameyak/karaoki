@@ -3,10 +3,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Karaoki – Vocal remover and karaoke practice studio</title>
+    <title>Karaoki – Vocal remover, karaoke and sheet music</title>
     <meta
       name="description"
-      content="Separate vocals from a song in your browser. Practice at your own speed and download the backing track and vocals as WAV files."
+      content="Separate vocals and transcribe sheet music in your browser. Practice at your own speed and download the backing track and vocals as WAV files."
     />
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <link rel="canonical" href="https://karaoki.aprameyakannan.com/" />
@@ -14,7 +14,7 @@
     <meta property="og:url" content="https://karaoki.aprameyakannan.com/" />
     <meta
       property="og:title"
-      content="Karaoki – Vocal remover and karaoke practice studio"
+      content="Karaoki – Vocal remover, karaoke and sheet music"
     />
     <meta
       property="og:description"
@@ -28,7 +28,7 @@
         "name": "Karaoki",
         "url": "https://karaoki.aprameyakannan.com/",
         "applicationCategory": "MultimediaApplication",
-        "description": "Separate vocals and backing tracks in your browser, adjust playback speed and download stereo WAV files."
+        "description": "Separate vocals and backing tracks in your browser, transcribe a melody and export sheet music, MIDI or stereo WAV files."
       }
     </script>
     <link rel="stylesheet" href="/style.css" />
@@ -44,23 +44,32 @@
       <div id="account"></div>
     </header>
     <main>
-      <p class="label">PRACTICE STUDIO</p>
-      <h1>Sing it your way.</h1>
+      <h1>Practice studio</h1>
       <p>
-        Separate vocals, slow down tricky parts and take the backing track with
-        you.
+        Choose a recording to make a backing track, isolate the vocals or write
+        out a melody.
       </p>
-      <section>
-        <label for="song">Choose a song</label>
+      <section class="source">
+        <label for="song">Audio file</label>
         <input type="file" id="song" accept="audio/*" />
         <p>
-          Up to 5 minutes · 60 MB · Use audio you have permission to process.
+          Up to 5 minutes · 60 MB · Use recordings you have permission to
+          process.
         </p>
-        <button id="start" disabled>Separate vocals</button>
-        <button id="cancel" hidden>Cancel</button>
+        <audio
+          id="original"
+          controls
+          hidden
+          aria-label="Original recording"
+        ></audio>
+        <div class="actions">
+          <button id="start" disabled>Separate vocals &amp; backing</button>
+          <button id="transcribe" disabled>Create sheet music</button>
+          <button id="cancel" hidden>Cancel</button>
+        </div>
         <p role="status" id="status">
-          The first run downloads a 181 MB model from Hugging Face. Processing
-          can take several minutes. Desktop recommended.
+          Audio stays on your device. Vocal separation downloads a 181 MB model
+          on first use.
         </p>
       </section>
       <section id="results" hidden>
@@ -77,8 +86,126 @@
           <button id="save" hidden>Save speed</button>
         </div>
         <p id="sync" role="status"></p>
+        <div id="stage">
+          <p id="line">Play the backing track to practice.</p>
+          <div id="transport"></div>
+        </div>
         <div id="tracks"></div>
+        <button id="voiceScore">Create sheet music from vocals</button>
+        <h3>Sing along</h3>
+        <label for="words">Paste lyrics or load a timed LRC file</label>
+        <input
+          type="file"
+          id="lrc"
+          accept=".lrc,.txt"
+          aria-label="Load lyrics"
+        />
+        <textarea
+          id="words"
+          rows="5"
+          placeholder="One line at a time"
+        ></textarea>
+        <div class="actions">
+          <button id="stamp">Stamp next line</button>
+          <button id="fullscreen">Full screen</button>
+        </div>
+        <h3>Record a take</h3>
+        <p>
+          Use headphones. Recording starts from the beginning at normal speed. A
+          new take replaces the previous mix.
+        </p>
+        <button id="record">Record a take</button>
+        <p id="recordStatus" role="status"></p>
+        <div id="take" hidden>
+          <div class="controls">
+            <label
+              >Backing<input
+                type="range"
+                id="backingLevel"
+                min="0"
+                max="1"
+                step=".05"
+                value=".7"
+            /></label>
+            <label
+              >Voice<input
+                type="range"
+                id="voiceLevel"
+                min="0"
+                max="2"
+                step=".05"
+                value="1"
+            /></label>
+            <label
+              >Voice delay (ms)<input
+                type="number"
+                id="offset"
+                min="-2000"
+                max="2000"
+                value="0"
+            /></label>
+          </div>
+          <audio controls id="mix" aria-label="Recorded mix"></audio>
+          <div class="actions">
+            <button id="remix">Update mix</button>
+            <a id="downloadMix" download="karaoki-mix.wav">Download mix</a>
+          </div>
+        </div>
       </section>
+      <section id="sheet" hidden>
+        <h2 id="scoreTitle">Sheet music</h2>
+        <p>
+          One melody in 4/4. Set the tempo and rhythm before editing. Changing
+          either resets pitch edits. Check the notes by ear before printing.
+        </p>
+        <div class="controls">
+          <label>Instrument<select id="instrument"></select></label>
+          <label
+            >Tempo (BPM)<input
+              type="number"
+              id="tempo"
+              min="40"
+              max="240"
+              value="100"
+          /></label>
+          <label
+            >Semitones<input
+              type="number"
+              id="shift"
+              min="-12"
+              max="12"
+              value="0"
+          /></label>
+          <label
+            >Shortest note<select id="grid">
+              <option value="4">Quarter</option>
+              <option selected value="2">Eighth</option>
+              <option value="1">Sixteenth</option>
+            </select></label
+          >
+        </div>
+        <div class="actions">
+          <button id="listen">Play melody</button>
+          <button id="print">Print / PDF</button>
+          <a id="midi" download="karaoki.mid">MIDI</a>
+          <a id="xml" download="karaoki.musicxml">MusicXML</a>
+        </div>
+        <div id="paper"></div>
+        <div class="controls">
+          <label>Note<select id="note"></select></label>
+          <button id="lower">Lower ½ step</button
+          ><button id="raise">Raise ½ step</button>
+        </div>
+      </section>
+      <details>
+        <summary>How do I get sheet music?</summary>
+        <p>
+          Choose a file and select Create sheet music. For a vocal melody,
+          separate the vocals first, then transcribe the vocal track. Basic
+          Pitch estimates notes locally. A single clear voice or instrument
+          works best.
+        </p>
+      </details>
       <details>
         <summary>How does Karaoki separate vocals?</summary>
         <p>
