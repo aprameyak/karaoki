@@ -8,9 +8,17 @@ try {
   page.on("pageerror", (error) => console.error(error.message));
   const writes = [];
   page.on("request", (req) => {
-    if (req.method() !== "GET") writes.push(req.method());
+    if (req.method() === "GET") return;
+    if (
+      req.url() === "https://karaoki.aprameyakannan.com/cdn-cgi/rum" &&
+      req.method() === "POST" &&
+      req.postDataBuffer().length < 10000 &&
+      req.postDataJSON().pageloadId
+    )
+      return;
+    writes.push(req.method());
   });
-  await page.goto("http://127.0.0.1:8136");
+  await page.goto(process.env.STUDIO_URL || "http://127.0.0.1:8136");
   assert(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,
@@ -42,24 +50,60 @@ try {
     .getByText(/Tracks ready|Separation failed|Could not start/)
     .waitFor({ timeout: 240000 });
   console.log(await page.locator("#status").textContent());
-  assert.equal(await page.locator("audio").count(), 2);
+  assert.equal(
+    await page.locator("#tracks audio, #transport audio").count(),
+    2,
+  );
   await page.locator("#speed").selectOption("0.75");
-  const outputs = await page.locator("audio").evaluateAll(async (players) => {
-    const context = new OfflineAudioContext(2, 1, 44100);
-    return Promise.all(
-      players.map(async (player) => {
-        const data = await (await fetch(player.src)).arrayBuffer();
-        const audio = await context.decodeAudioData(data);
-        return [
-          audio.length,
-          audio.numberOfChannels,
-          player.playbackRate,
-          audio.getChannelData(0).some((x) => x !== 0),
-        ];
-      }),
-    );
-  });
+  const outputs = await page
+    .locator("#tracks audio, #transport audio")
+    .evaluateAll(async (players) => {
+      const context = new OfflineAudioContext(2, 1, 44100);
+      return Promise.all(
+        players.map(async (player) => {
+          const data = await (await fetch(player.src)).arrayBuffer();
+          const audio = await context.decodeAudioData(data);
+          return [
+            audio.length,
+            audio.numberOfChannels,
+            player.playbackRate,
+            audio.getChannelData(0).some((x) => x !== 0),
+          ];
+        }),
+      );
+    });
   assert.deepEqual(outputs, Array(2).fill([88200, 2, 0.75, true]));
+  await page.locator("#words").fill("First line");
+  await page.locator("#stamp").click();
+  assert.equal(await page.locator("#line").textContent(), "First line");
+  assert.match(await page.locator("#words").inputValue(), /^\[00:00/);
+  await page.evaluate(() => {
+    navigator.mediaDevices.getUserMedia = async () => {
+      const context = new AudioContext();
+      const source = context.createOscillator();
+      const destination = context.createMediaStreamDestination();
+      source.connect(destination);
+      source.start();
+      return destination.stream;
+    };
+  });
+  await page.locator("#record").click();
+  await page.locator("#downloadMix").waitFor({ timeout: 10000 });
+  assert(
+    await page
+      .locator("#mix")
+      .evaluate(async (p) => (await (await fetch(p.src)).blob()).size > 44),
+  );
+  await page.locator("#voiceScore").click();
+  await page.waitForFunction(
+    () => !document.getElementById("song").disabled,
+    null,
+    { timeout: 60000 },
+  );
+  assert.match(
+    await page.locator("#status").textContent(),
+    /Sheet music ready|No clear notes/,
+  );
   assert.deepEqual(writes, []);
   console.log(
     "Verified both stereo tracks, speed, cancellation, invalid input and no uploads.",

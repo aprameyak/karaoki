@@ -1,6 +1,6 @@
 # Karaoki practice studio
 
-This standalone Cloudflare entry point keeps the original Next.js and Python app available. Guests can separate local audio and download two WAV files. Accounts sync playback speed only. Closing the tab discards the tracks. There is no server-side song library, recording or export queue in this version.
+This standalone Cloudflare entry point keeps the original Next.js and Python app available. Guests can separate audio, practice with timed lyrics, record and remix takes, and transcribe their own recordings. Accounts sync playback speed only. Closing the tab discards the tracks. There is no server-side song library, remote song search or export queue.
 
 Use Node 24 and run these commands from this directory.
 
@@ -10,7 +10,11 @@ npm test
 npm run dev -- --port 8136
 ```
 
-With Chrome installed, run `node tests/browser.mjs` in another terminal. The test downloads the pinned Demucs model from Hugging Face and processes a generated tone. It does not measure musical quality. The model is about 181 MB and the single-threaded WebAssembly runtime needs substantial memory. Check model redistribution and commercial usage terms before launch.
+With Chrome installed, run `node tests/sheet-browser.mjs` to check Basic Pitch transcription, playback, editing and downloads. Run `node tests/browser.mjs` in another terminal. The test downloads the pinned Demucs model from Hugging Face and processes a generated tone. The recording test supplies a generated input stream. It does not measure musical quality or physical microphone latency. The model is about 181 MB and the single-threaded WebAssembly runtime needs substantial memory. Check model redistribution and commercial usage terms before launch.
+
+## Sheet music
+
+Basic Pitch runs in a separate worker. The score keeps one note per onset, prioritizes the strongest detection, and uses a 4/4 grid. The user supplies tempo. Transposing instruments use written pitches in MusicXML and concert pitch in MIDI. The preview plays a simple tone. Changing the tempo or rhythmic grid resets pitch edits. Print from the browser to save a PDF. These are draft melodies, not full arrangements.
 
 ## Accounts
 
