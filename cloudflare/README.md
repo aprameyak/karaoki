@@ -2,6 +2,8 @@
 
 This standalone Cloudflare entry point keeps the original Next.js and Python app available. Guests can separate audio, practice with timed lyrics, record and remix takes, and transcribe their own recordings. Accounts sync playback speed only. Closing the tab discards the tracks. There is no server-side song library, remote audio import or export queue.
 
+The practice track is the synthetic mix from `apps/web/public/demo`. A folder selection lasts for the current tab session. Filtering runs locally. Opening the studio requests featured composer metadata from Internet Archive. Only catalog queries go to that service. Results link to the original item for rights review.
+
 Use Node 24 and run these commands from this directory.
 
 ```sh

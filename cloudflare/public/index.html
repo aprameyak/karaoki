@@ -47,11 +47,25 @@
     <main>
       <h1>Practice studio</h1>
       <p>
-        Choose a recording to make a backing track, isolate the vocals or write
-        out a melody.
+        Start with the practice track or pick a music folder to discover songs on this device.
       </p>
       <section class="source">
-        <label for="song">Audio file</label>
+        <fieldset id="library">
+          <legend>Choose a recording</legend>
+          <div class="actions">
+            <button id="sample">Try the practice track · 16s</button>
+            <button id="connect" hidden>Choose music folder</button>
+            <input id="folder" type="file" webkitdirectory hidden />
+          </div>
+          <p id="libraryStatus" role="status"></p>
+          <div id="collection" hidden>
+            <label for="filter">Search this folder</label>
+            <input id="filter" type="search" />
+            <div id="picks"></div>
+            <button id="more">More songs</button>
+          </div>
+        </fieldset>
+        <label for="song">Or open one file</label>
         <input type="file" id="song" accept="audio/*" />
         <p>
           Up to 5 minutes · 60 MB · Use recordings you have permission to
@@ -73,8 +87,8 @@
           on first use.
         </p>
       </section>
-      <details>
-        <summary>Find a recording on Internet Archive</summary>
+      <section>
+        <h2>Discover music</h2>
         <form id="catalog">
           <label for="query">Title or artist</label>
           <input
@@ -92,7 +106,8 @@
         </form>
         <p id="searchStatus" role="status"></p>
         <ul id="matches"></ul>
-      </details>
+        <button id="discover">More suggestions</button>
+      </section>
       <section id="results" hidden>
         <h2 id="title"></h2>
         <div class="controls">
