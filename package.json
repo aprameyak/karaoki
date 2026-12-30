@@ -15,8 +15,8 @@
     "test:e2e": "npm run test:e2e -w @karaoki/web"
   },
   "overrides": {
-    "node-gyp": {
-      "tar": "^8.0.2"
+    "gl": {
+      "node-gyp": "^13.2.0"
     }
   }
 }
