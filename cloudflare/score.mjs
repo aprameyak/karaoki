@@ -9,12 +9,13 @@ export function midiFile(notes, bpm, instrument) {
   track.instrument.number = instruments[instrument][0];
   const unit = midi.header.ppq / 4;
   for (const note of notes)
-    track.addNote({
-      midi: note.pitch,
-      ticks: note.start * unit,
-      durationTicks: note.length * unit,
-      velocity: 0.8,
-    });
+    for (const pitch of [note.pitch, ...note.chord])
+      track.addNote({
+        midi: pitch,
+        ticks: note.start * unit,
+        durationTicks: note.length * unit,
+        velocity: 0.8,
+      });
   return midi.toArray();
 }
 export { OpenSheetMusicDisplay, instruments, melody, musicXML, nameOf };
