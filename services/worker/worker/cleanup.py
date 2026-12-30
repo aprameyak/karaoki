@@ -55,13 +55,25 @@ def remove_orphan_objects(storage: Storage, hours: int) -> int:
 
 def sweep_temp(hours: int = 1) -> int:
     root = Path(get_settings().temp_dir)
-    if not root.exists():
+    try:
+        entries = list(root.iterdir())
+    except FileNotFoundError:
+        return 0
+    except OSError:
+        log.warning("could not list temporary jobs", exc_info=True)
         return 0
     cutoff = time.time() - hours * 3600
     removed = 0
-    for entry in root.iterdir():
-        if entry.is_dir() and entry.stat().st_mtime < cutoff:
-            shutil.rmtree(entry, ignore_errors=True)
+    for entry in entries:
+        try:
+            if entry.is_symlink() or not entry.is_dir() or entry.stat().st_mtime >= cutoff:
+                continue
+            shutil.rmtree(entry)
+        except FileNotFoundError:
+            continue
+        except OSError:
+            log.warning("could not remove temporary job", exc_info=True)
+        else:
             removed += 1
     return removed
 

@@ -87,7 +87,7 @@ def run_demucs(
                 break
             buffer += chunk
             parts = re.split(rb"[\r\n]", buffer)
-            buffer = parts.pop()
+            buffer = parts.pop()[-4096:]
             for part in parts:
                 feed(part)
             now = time.monotonic()
@@ -108,7 +108,7 @@ def run_demucs(
         raise
 
     if code != 0:
-        detail = " | ".join(tail[-3:])[:300]
+        detail = " | ".join(tail[-3:])[-300:]
         log.error("demucs exited with an error", extra={"fields": {"code": code, "tail": detail}})
         raise SeparationError("The song could not be separated. Please try again.", detail)
 
