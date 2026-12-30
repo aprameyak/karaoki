@@ -13,5 +13,10 @@
     "typecheck": "npm run typecheck -w @karaoki/web",
     "test": "npm run test -w @karaoki/web",
     "test:e2e": "npm run test:e2e -w @karaoki/web"
+  },
+  "overrides": {
+    "gl": {
+      "node-gyp": "^13.2.0"
+    }
   }
 }
