@@ -47,11 +47,31 @@
     <main>
       <h1>Practice studio</h1>
       <p>
-        Start with the practice track or pick a music folder to discover songs on this device.
+        Choose a recording to hear it, isolate vocals or write out the notes.
       </p>
       <section class="source">
         <fieldset id="library">
-          <legend>Choose a recording</legend>
+          <legend>Ready to play</legend>
+          <div class="controls">
+            <label
+              >Collection
+              <select id="genre">
+                <option value="voice">Early vocal recordings</option>
+                <option value="piano">Bach · Goldberg Variations</option>
+              </select>
+            </label>
+            <label
+              >When I choose a track
+              <select id="task">
+                <option value="play">Play recording</option>
+                <option value="start">Separate vocals &amp; backing</option>
+                <option value="transcribe">Create sheet music</option>
+              </select>
+            </label>
+          </div>
+          <p id="rights" role="status"></p>
+          <div id="recordings"></div>
+          <button id="retry" hidden>Check again</button>
           <div class="actions">
             <button id="sample">Try the practice track · 16s</button>
             <button id="connect" hidden>Choose music folder</button>
@@ -88,7 +108,7 @@
         </p>
       </section>
       <section>
-        <h2>Discover music</h2>
+        <h2>Explore Internet Archive</h2>
         <form id="catalog">
           <label for="query">Title or artist</label>
           <input
