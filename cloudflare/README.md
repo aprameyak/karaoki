@@ -1,8 +1,16 @@
 # Karaoki practice studio
 
-This standalone Cloudflare entry point keeps the original Next.js and Python app available. Guests can separate audio, practice with timed lyrics, record and remix takes, and transcribe their own recordings. Accounts sync playback speed only. Closing the tab discards the tracks. There is no server-side song library, remote audio import or export queue.
+This standalone Cloudflare entry point keeps the original Next.js and Python app available. Guests can separate audio, practice with timed lyrics, record and remix takes, and transcribe their own recordings. Accounts sync playback speed only. Closing the tab discards the tracks. Audio processing runs on the device.
 
-The practice track is the synthetic mix from `apps/web/public/demo`. A folder selection lasts for the current tab session. Filtering runs locally. Opening the studio requests featured composer metadata from Internet Archive. Only catalog queries go to that service. Results link to the original item for rights review.
+The practice track is the synthetic mix from `apps/web/public/demo`. A folder selection lasts for the current tab session. Filtering runs locally. Opening the studio requests featured composer metadata from Internet Archive. Folder names and local searches stay on the device. Results link to the original item for rights review.
+
+## Online recordings
+
+The studio checks Wikimedia Commons for [Auld Lang Syne](https://commons.wikimedia.org/wiki/File:Auld_Lang_Syne_-_Nelly_Melba_(1905).ogg) and [Dreaming of Home and Mother](https://commons.wikimedia.org/wiki/File:Evan_Williams_Dreaming_of_Home_and_Mother_(1916).ogg). If neither is available, it tries the [Open Goldberg Variations](https://opengoldbergvariations.org/) on [Internet Archive](https://archive.org/details/cassetteur-open-goldberg-v1). The browser requests metadata first and retrieves audio only on selection. Source services receive the browser’s requests.
+
+To add a track, review both the composition and recording rights, document the source and pin the SHA-256 of the reviewed file in `public/recordings.js`. Changed files and missing rights labels block import. General search results remain links. Run `node tests/recordings-browser.mjs` with the studio running to test playback and transcription against both sources.
+
+## Local development
 
 Use Node 24 and run these commands from this directory.
 

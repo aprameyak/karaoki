@@ -1,3 +1,4 @@
+import { setupRecordings } from "./recordings.js";
 export function setupLibrary(song, busy) {
   const get = (id) => document.getElementById(id);
   const folder = get("folder");
@@ -14,6 +15,8 @@ export function setupLibrary(song, busy) {
     song.dispatchEvent(new Event("change"));
     get("original").scrollIntoView({ block: "center" });
   }
+
+  setupRecordings(open, busy);
 
   get("sample").onclick = async () => {
     busy(true);

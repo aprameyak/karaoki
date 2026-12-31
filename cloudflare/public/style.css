@@ -267,3 +267,24 @@ summary {
   text-align: left;
   overflow-wrap: anywhere;
 }
+#recordings {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px 14px;
+  align-items: center;
+}
+#recordings button {
+  text-align: left;
+  background: #f6f5ef;
+}
+#recordings button:hover:enabled {
+  background: #ebeee9;
+}
+#recordings a {
+  color: #1d473c;
+  font-size: 14px;
+}
+#library .controls label {
+  min-width: 0;
+  flex: 1 1 240px;
+}
